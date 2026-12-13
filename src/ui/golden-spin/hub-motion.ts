@@ -3,15 +3,19 @@ import {visualScope} from '../visual-scope';
 import {createSphere,type HubAppearance} from './sphere';
 import {createPrism} from './prism';
 
+// Research entries still exercise the canvas renderer. The shipped UI only mounts the prism.
+declare const __OFFICIAL_PRISM_ONLY__:boolean;
+const metalRenderer=typeof __OFFICIAL_PRISM_ONLY__!=='undefined'&&__OFFICIAL_PRISM_ONLY__?undefined:createSphere;
+
 /** Shared visual adapter: MotionHub owns tool activation, native layout and logical open state. */
 export function sphereHub(root:HTMLElement,appearance:HubAppearance='metal') {
  const scope=visualScope();let dead=false;
  try{
  const ball=root.querySelector<HTMLButtonElement>('.sf-motion-ball')!;
  const orbit=root.querySelector<HTMLElement>('.sf-motion-orbit')!;
- const canvas=appearance==='metal'?document.createElement('canvas'):undefined;
+ const canvas=metalRenderer&&appearance==='metal'?document.createElement('canvas'):undefined;
  if(canvas){canvas.className='spin-hub-canvas';canvas.setAttribute('aria-hidden','true');ball.append(canvas);scope.own(()=>canvas.remove())}
- const makeSphere=()=>{const visual=canvas?createSphere(canvas,phase=>{root.dataset.spinBall=phase},appearance):createPrism(ball,phase=>{root.dataset.spinBall=phase});visual.configure({duration:.65});return visual};
+ const makeSphere=()=>{const visual=metalRenderer&&canvas?metalRenderer(canvas,phase=>{root.dataset.spinBall=phase},appearance):createPrism(ball,phase=>{root.dataset.spinBall=phase});visual.configure({duration:.65});return visual};
  let sphere:ReturnType<typeof makeSphere>;
  const media=matchMedia('(prefers-reduced-motion: reduce)');
  type Property={value:string;priority:string;written:string;writtenPriority:string};
