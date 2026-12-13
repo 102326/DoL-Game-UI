@@ -94,6 +94,8 @@ html[data-stone-free][data-reading-lab] #dol-midnight-controls{
  .dmt-workspace-nav button{min-width:44px;min-height:44px;padding-inline:4px}
  .dmt-workspace-reading{align-content:start}
  .dmt-workspace-reading .dmt-workspace-intro{margin:0;padding:0}
+ .lab-reading-title{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+ .lab-reading-title button{min-height:44px;font-size:14px;background:transparent;border-color:transparent;color:#b8dce8;padding:4px}
  .dmt-workspace-reading h3{font-size:17px!important;margin:0!important}
  .dmt-workspace-reading .dmt-reading-controls{padding:0;border:0!important;box-shadow:none!important;background:none!important}
  .dmt-reading-controls .dgu-setting-row>span{padding:0 3px}

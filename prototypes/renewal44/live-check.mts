@@ -56,6 +56,13 @@ try {
   assert.equal(await slider(name).inputValue(),'120');
  }
  await checkTop();await shot('live120');
+ const sizeReset=dialog.getByRole('button',{name:'字号与按钮恢复 100%'});
+ await visibleHit(sizeReset);await sizeReset.click();
+ assert.equal(await slider('正文行距').inputValue(),'120');
+ for(const name of ['字体大小','按钮大小']){
+  assert.equal(await slider(name).inputValue(),'100');
+  for(let i=0;i<4;i++)await slider(name).press('ArrowRight');
+ }
  await portal.evaluate(n=>n.scrollTop=n.scrollHeight);
  assert.ok(await portal.evaluate(n=>n.scrollTop)>0);
  await choose('外观');
@@ -242,7 +249,7 @@ try {
  // Resize the same open dialog in the owner's offline comparison page.
  await page.setViewportSize({width:1280,height:900});
  await page.goto(pathToFileURL(resolve(dir,'sizes.html')).href);
- const embed=page.frameLocator('iframe');
+ const embed=page.frameLocator('iframe[title="界面设置试用"]');
  await embed.getByRole('button',{name:'界面设置',exact:true}).click();
  await embed.getByRole('button',{name:'快捷工具',exact:true}).click();
  await embed.getByRole('radio',{name:'弧线抽屉'}).check();
@@ -253,6 +260,29 @@ try {
   assert.ok(await embed.getByRole('radio',{name:'弧线抽屉'}).isChecked());
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  }
+ await page.setViewportSize({width:1024,height:850});
+ await page.getByRole('button',{name:'手机',exact:true}).click();
+ await page.getByRole('button',{name:'入口 A/B'}).click();
+ const entries=['A','B'].map(name=>page.frameLocator('iframe[title^="'+name+' "]'));
+ for(const frame of entries)await frame.locator('#launcher').waitFor();
+ await shot('review-both');
+ for(const frame of entries)await frame.locator('#launcher').click();
+ await shot('review-tools');
+ for(const frame of entries){
+  const handle=frame.locator('#launcher');
+  for(const button of await frame.locator('#tools button, #page button').all()){
+   assert.ok(await button.evaluate(n=>{
+    const r=n.getBoundingClientRect();
+    return r.width>=44&&r.height>=44&&n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+   }),await button.innerText());
+  }
+  await handle.click({clickCount:1});
+  assert.ok(await frame.locator('#tools').isHidden());
+  assert.ok(await handle.isVisible());
+ }
+ await page.getByRole('button',{name:'设置',exact:true}).click();
+ await embed.getByRole('radio',{name:'弧线抽屉'}).waitFor();
+ assert.ok(await originalDialog.evaluate(n=>n.isConnected));
  assert.deepEqual(errors,[]);
  console.log('PASS settings workbench: hit targets, resize and focus, draft, save, reset, reload, 4 tool modes, hide and recover, master toggle, page switches. TTF preview:',ttf?'PASS':'not requested');
 }finally{await browser.close()}

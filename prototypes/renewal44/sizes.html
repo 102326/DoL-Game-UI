@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Soft &amp; Wet · 设置尺寸对照</title>
+<title>Soft &amp; Wet · 设置和快捷入口对照</title>
 <style>
  *{box-sizing:border-box}
  body{margin:0;background:#101419;color:#edf3f6;font:15px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif}
@@ -14,12 +14,19 @@
  button:hover{background:#ffffff10}
  button:focus-visible{outline:2px solid #bde9fc}
  a{color:#bde9fc;text-underline-offset:4px;display:inline-flex;align-items:center;min-height:44px}
- main{display:grid;place-items:center;gap:12px;padding:12px 0}
+ main{display:grid;justify-items:center;gap:12px;padding:12px 0;min-width:0}
+ #stage{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;max-width:100%}
+ #stage>div{overflow:clip;border-radius:12px;outline:1px solid #ffffff20}
+ [hidden]{display:none!important}
  output{color:#b4c1cb;font-size:14px}
  iframe{display:block;background:#14191f;border:0;outline:1px solid #ffffff20;border-radius:12px;transform-origin:top left}
 </style>
 <header>
- <strong>Soft &amp; Wet · 设置对照</strong>
+ <strong>Soft &amp; Wet</strong>
+ <nav aria-label="试用内容">
+  <button id="settings">设置</button>
+  <button id="compare">入口 A/B</button>
+ </nav>
  <nav aria-label="预览尺寸">
   <button data-size="320,568">小屏</button>
   <button data-size="390,700" aria-pressed="true">手机</button>
@@ -31,19 +38,38 @@
 </header>
 <main>
  <output aria-live="polite"></output>
- <div><iframe title="界面设置试用" src="live.html"></iframe></div>
+ <div id="stage">
+  <div><iframe title="界面设置试用" src="live.html"></iframe></div>
+  <div hidden><iframe title="A 自由悬浮" src="review.html?entry=A"></iframe></div>
+  <div hidden><iframe title="B 贴边工具柄" src="review.html?entry=B"></iframe></div>
+ </div>
 </main>
 <script>
- const frame=document.querySelector('iframe'),screenBox=frame.parentElement;
+ const frames=document.querySelectorAll('iframe');
  let width=390,height=700;
  function fit(){
+  const compare=location.hash==='#compare';
+  document.getElementById('compare').setAttribute('aria-pressed',String(compare));
+  document.getElementById('settings').setAttribute('aria-pressed',String(!compare));
+  document.querySelector('header a').href=compare?'review.html':'live.html';
   const room=Math.max(320,innerHeight-document.querySelector('header').offsetHeight-66);
-  const scale=Math.min(1,(document.documentElement.clientWidth-12)/width,room/height);
-  frame.width=width;frame.height=height;
-  frame.style.transform='scale('+scale+')';
-  screenBox.style.width=width*scale+'px';screenBox.style.height=height*scale+'px';
-  document.querySelector('output').textContent=width+' × '+height+'　·　预览比例 '+Math.round(100*scale)+'%';
+  const space=document.documentElement.clientWidth-12;
+  const slot=compare&&space>=640?(space-14)/2:space;
+  const scale=Math.min(1,slot/width,room/height);
+  frames.forEach((frame,index)=>{
+   const screenBox=frame.parentElement;
+   screenBox.hidden=compare?index===0:index!==0;
+   if(screenBox.hidden)return;
+   frame.width=width;frame.height=height;
+   frame.style.transform='scale('+scale+')';
+   screenBox.style.width=width*scale+'px';screenBox.style.height=height*scale+'px';
+  });
+  document.querySelector('output').textContent=width+' × '+height+'　·　预览比例 '+Math.round(100*scale)+'%'+
+   (compare?'　·　两边都能点按或拖动，B 也能向内轻扫':'');
  }
+ document.getElementById('settings').onclick=()=>location.hash='settings';
+ document.getElementById('compare').onclick=()=>location.hash='compare';
+ addEventListener('hashchange',fit);
  const choices=document.querySelectorAll('[data-size]');
  for(const button of choices)button.onclick=()=>{
   for(const choice of choices)choice.setAttribute('aria-pressed',String(choice===button));

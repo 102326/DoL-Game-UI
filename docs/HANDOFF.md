@@ -1,5 +1,14 @@
 # Soft & Wet 开发交接
 
+## [#44](https://github.com/102326/DoL-Game-UI/issues/44) · 设置与入口联合评审 · 2026-12-14
+
+从 `a27208f` 接续。运行 `node prototypes/renewal44/live.mts`，打开 `tests/artifacts/renewal44/sizes.html`。选「设置」试四页真实控件，选「入口 A/B」在同尺寸的两份中性场景里分别操作。对比页的工具调用仅演示导航，未接管正式 Hub。底稿与偏好保留在各自的本地试样中。
+
+- 四页分工保留。阅读页把字号和按钮的 100% 复位移到首屏，不连带改行距。外观保留明确应用，避免试色或试字体覆盖原值。
+- 优先评审 B。它留在拇指附近，点按同一位置能开合，内滑可关闭，拖过中线换边。390px 场景中正文宽度原为 A 338px、B 311px，现在两者均为 338px。A 保留自由位置，在中性场景松手后尽量避开按钮。切换方案不再互相覆盖位置和隐藏状态。正式默认仍待负责人选择。
+- Windows Chrome 通过 `node prototypes/renewal44/smoke.mts` 与 `node prototypes/renewal44/live-check.mts`（含本机 TTF）。额外比较 320×568、390×700、700×390、768×1024 和 1366×820 的行宽、横向溢出与可见按钮中心命中。只覆盖中性页面及浏览器触摸模拟。未验 Android 系统返回、真人手感、真实游戏中其他组件的避让。
+- 0.5.13.x、0.5.14.x 各按实际构建核实。旧包依赖对照只说明声明范围，不能作为新游戏线实测。后续在设置和商店对照公共控件，入口选型前不切换正式默认。
+
 ## [#44](https://github.com/102326/DoL-Game-UI/issues/44) · 四页设置对照 · 2026-12-14
 
 在 `feature/44-ui-renewal` 接续 `ad5f6ea`。运行 `node prototypes/renewal44/live.mts` 后打开 `tests/artifacts/renewal44/sizes.html`，点「界面设置」。顶栏可切小屏、手机、平板、桌面和旋转，预览比例只调整展示大小。直接打开 `live.html` 可按浏览器实际尺寸查看。

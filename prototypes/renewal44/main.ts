@@ -2,16 +2,34 @@
 const el = <T extends HTMLElement = HTMLElement>(id:string) => document.getElementById(id) as T;
 const dialog = el<HTMLDialogElement>('preferences'), launcher = el('launcher'), tools = el('tools');
 const editor = el('editor'), nav = document.querySelector('nav')!;
-const key = 'sw-review-44-v1';
+const side = new URLSearchParams(location.search).get('entry');
+const pinned = side==='A'?0:side==='B'?1:undefined;
+const key = 'sw-review-44-v1'+(pinned===undefined?'':'-'+side);
 const modes = ['自由悬浮','贴边工具柄'];
 const accents = ['#a1e0d1','#a8c7ff','#efbe9f'];
 const families = ['"Segoe UI","Microsoft YaHei UI",sans-serif','Georgia,"Songti SC",SimSun,serif'];
-const defaults = {font:100,button:100,leading:175,glass:60,accent:0,family:0,mode:0,x:.98,y:.81,hidden:false};
+const home = () => ({x:.98,y:.81,hidden:false});
+const defaults = {font:100,button:100,leading:175,glass:60,accent:0,family:0,mode:0,swipe:true};
 const saved = {...defaults};
+const anchors=[home(),home()];
+const anchor=()=>anchors[saved.mode]!;
 let writable = true;
-try { Object.assign(saved, JSON.parse(localStorage.getItem(key) || '{}')); } catch { writable=false; }
+try {
+  const last=JSON.parse(localStorage.getItem(key) || '{}');
+  for(const name of Object.keys(defaults) as (keyof typeof defaults)[]){
+    if(typeof last[name]===typeof defaults[name])Object.assign(saved,{[name]:last[name]});
+  }
+  saved.mode=pinned??(saved.mode===1?1:0);
+  // An older trial only recorded the last-used entry. Keep its position for that entry.
+  for(const [i,pos] of anchors.entries()){
+    const value=last.anchors?.[i]??(i===saved.mode?last:null);
+    if(value?.x>=0&&value.x<=1&&value.y>=0&&value.y<=1){
+      Object.assign(pos,{x:Number(value.x),y:Number(value.y),hidden:value.hidden===true});
+    }
+  }
+} catch { writable=false; }
 function save(){
-  try { localStorage.setItem(key,JSON.stringify(saved)); } catch { writable=false; }
+  try { localStorage.setItem(key,JSON.stringify({...saved,anchors})); } catch { writable=false; }
 }
 let draft = {accent:saved.accent,family:saved.family};
 const dirty = () => draft.accent!==saved.accent || draft.family!==saved.family;
@@ -45,7 +63,7 @@ function renderStory(){
 el('page').onclick=e=>{
   const b=(e.target as Element).closest('button');
   if(!b)return;
-  if(!b.previousElementSibling){chapter=1-chapter;renderStory()}
+  if(!b.previousElementSibling){chapter=1-chapter;renderStory();place()}
   else document.querySelector('#page time')!.textContent='暮色渐深 · 潮声渐近';
 };
 function refresh(){
@@ -59,8 +77,10 @@ function refresh(){
   el('status').textContent=dirty()?'正在预览，尚未保存':writable?'更改即时保存 · 仅此试样':'本次预览有效';
   el('apply').hidden=el('cancel').hidden=!dirty();
   el('done').hidden=dirty();
-  el('variants').innerHTML=choice(['A 悬浮','B 贴边'],saved.mode,'mode');
-  launcher.hidden=saved.hidden;
+  if(pinned===undefined)el('variants').innerHTML=choice(['A 悬浮','B 贴边'],saved.mode,'mode');
+  else el('variants').textContent=(pinned===0?'A · 自由悬浮':'B · 贴边工具柄');
+  el('restore').hidden=!anchor().hidden;
+  launcher.hidden=anchor().hidden;
   launcher.classList.toggle('edge',!!saved.mode);
   place();
 }
@@ -79,9 +99,10 @@ function render(){
     '<h2>强调色</h2><div class="pair">'+choice(colors,draft.accent,'accent')+'</div><h2>正文字体</h2><div class="pair">'+
     choice(['系统默认','宋体'],draft.family,'family')+'</div>'+range('glass','玻璃通透度',0,100)+
     '<p>通透度即时生效。颜色与字体需点「应用」。</p><button data-reset="palette" class="outline">预览默认配色与字体</button>'+preview,
-    '<h2>快捷入口</h2><div class="pair">'+choice(modes,saved.mode,'mode')+'</div><p>'+
-    (saved.mode?'向内轻扫打开工具。沿边上下拖动，拖过屏幕中线可换边。':'拖到任意位置，轻点打开工具。双击贴到最近一侧。')+
-    '</p><div class="pair"><button class="outline" data-reset="position">找回入口</button><button class="outline" data-reset="visible">'+(saved.hidden?'显示入口':'隐藏入口')+'</button></div>',
+    '<h2>快捷入口</h2>'+(pinned===undefined?'<div class="pair">'+choice(modes,saved.mode,'mode')+'</div>':modes[pinned])+'<p>'+
+    (saved.mode?'点按打开。沿边上下拖动，拖过中线可换边。':'拖到任意位置，轻点打开工具。双击贴到最近一侧。')+
+    '</p>'+(saved.mode?'<label class="swipe"><input type="checkbox" id="swipe" '+(saved.swipe?'checked':'')+'>允许向内轻扫打开</label>':'')+
+    '<div class="pair"><button class="outline" data-reset="position">找回入口</button><button class="outline" data-reset="visible">'+(anchor().hidden?'显示入口':'隐藏入口')+'</button></div>',
     '<h2>恢复偏好</h2><p>仅影响本页的预览，保留其他项目的选择。</p><div class="pair"><button class="outline" data-reset="reading">还原阅读大小</button><button class="outline" data-reset="appearance">还原外观</button><button class="outline" data-reset="position">找回入口</button></div>',
   ][tab]!;
   editor.scrollTop=0;
@@ -89,6 +110,7 @@ function render(){
 }
 editor.oninput=e=>{
   const n=e.target as HTMLInputElement;
+  if(n.id==='swipe'){saved.swipe=n.checked;save();return}
   const name=n.dataset.range as RangeName;
   if(!name)return;
   saved[name]=n.valueAsNumber;save();
@@ -103,31 +125,55 @@ function hideTools(returnFocus=true){
   tools.hidden=true;launcher.setAttribute('aria-expanded','false');
   if(returnFocus)launcher.focus({preventScroll:true});
 }
+// Only the neutral scene's own actions are protected. Never move a captured pointer.
+function freeSpot(x:number,y:number,w:number,h:number){
+  const actions=Array.from(document.querySelectorAll<HTMLElement>('.bar button:not([hidden]), #page .choices button'),b=>b.getBoundingClientRect());
+  const clear=(left:number,top:number)=>actions.every(r=>left+w+4<=r.left||left>=r.right+4||top+h+4<=r.top||top>=r.bottom+4);
+  if(clear(x,y))return {x,y};
+  const spots=actions.flatMap(r=>[{x:r.left-w-5,y},{x:r.right+5,y},{x,y:r.top-h-5},{x,y:r.bottom+5}]);
+  const dist=(p:{x:number;y:number})=>Math.hypot(x-p.x,y-p.y);
+  return spots.filter(p=>(saved.mode?p.x===x:p.x>=8&&p.x+w<=innerWidth-8)&&p.y>=8&&p.y+h<=innerHeight-8&&clear(p.x,p.y))
+    .sort((a,b)=>dist(a)-dist(b))[0]??{x,y};
+}
 function place(){
+  if(launcher.hidden)return;
   const w=launcher.offsetWidth,h=launcher.offsetHeight;
-  const left=saved.x<.5;
-  const x=saved.mode?(left?0:innerWidth-w):8+saved.x*(innerWidth-w-16);
-  const y=8+saved.y*(innerHeight-h-16);
+  const pos=anchor();
+  let x=saved.mode?(pos.x<.5?0:innerWidth-w):8+pos.x*(innerWidth-w-16);
+  let y=8+pos.y*(innerHeight-h-16);
+  if(!drag?.moving)({x,y}=freeSpot(x,y,w,h));
+  const left=x+w/2<innerWidth/2;
   launcher.classList.toggle('left',left);
   launcher.style.left=x+'px';launcher.style.top=y+'px';
   if(tools.hidden)return;
   tools.className=(saved.mode?'edge ':'')+(left?'left':'');
   const tx=saved.mode?(left?0:innerWidth-tools.offsetWidth):left?x+w+6:x-tools.offsetWidth-6;
-  const ty=y+(h-tools.offsetHeight)/2;
-  tools.style.left=(saved.mode?tx:Math.max(5,Math.min(tx,innerWidth-tools.offsetWidth-5)))+'px';
-  tools.style.top=Math.max(10,Math.min(ty,innerHeight-tools.offsetHeight-10))+'px';
+  const tw=tools.offsetWidth,th=tools.offsetHeight;
+  const mx=saved.mode?tx:Math.max(5,Math.min(tx,innerWidth-tw-5));
+  let my=Math.max(10,Math.min(y+(h-th)/2,innerHeight-th-10));
+  const buttons=Array.from(el('page').querySelectorAll('.choices button'),b=>b.getBoundingClientRect())
+    .filter(b=>mx<b.right&&mx+tw>b.left);
+  if(buttons.some(b=>my<b.bottom&&my+th>b.top)){
+    const above=Math.min(...buttons.map(b=>b.top))-th-5,below=Math.max(...buttons.map(b=>b.bottom))+5;
+    const fits=(top:number)=>top>=6&&top+th<=innerHeight-6&&
+      (!saved.mode||(top<=y+h/2&&top+th>=y+h/2));
+    if(fits(below))my=below;
+    else if(fits(above))my=above;
+  }
+  tools.style.left=mx+'px';tools.style.top=my+'px';
 }
-tools.innerHTML=['入口设置','阅读大小','切换场景','隐藏入口'].map((name,i)=>'<button data-tool="'+i+'">'+icon([3,0,4,5][i]!)+name+'</button>').join('');
+tools.innerHTML=[1,2,0,3].map(i=>'<button data-tool="'+i+'">'+icon([3,0,4,5][i]!)+['入口设置','阅读大小','切换场景','隐藏入口'][i]+'</button>').join('');
 function openTools(){
   tools.hidden=false;launcher.setAttribute('aria-expanded','true');place();
   tools.querySelector('button')!.focus({preventScroll:true});
 }
-let drag:{id:number;x:number;y:number;ix:number;iy:number;moving:boolean}|undefined;
+let drag:{id:number;x:number;y:number;ix:number;iy:number;bx:number;by:number;moving:boolean}|undefined;
 let suppress=false;
 launcher.onpointerdown=e=>{
   if(!e.isPrimary||e.button!==0)return;
   suppress=false;
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,ix:saved.x,iy:saved.y,moving:false};
+  const box=launcher.getBoundingClientRect();
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,ix:anchor().x,iy:anchor().y,bx:box.left,by:box.top,moving:false};
   launcher.setPointerCapture(e.pointerId);
 };
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
@@ -141,26 +187,29 @@ launcher.onpointermove=e=>{
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(!drag.moving&&Math.hypot(dx,dy)<6)return;
   drag.moving=suppress=true;hideTools(false);
-  saved.x=saved.mode?(e.clientX<innerWidth/2?0:1):clamp(drag.ix+dx/(innerWidth-launcher.offsetWidth-16));
-  saved.y=clamp(drag.iy+dy/(innerHeight-launcher.offsetHeight-16));place();
+  anchor().x=saved.mode?(e.clientX<innerWidth/2?0:1):clamp((drag.bx-8+dx)/(innerWidth-launcher.offsetWidth-16));
+  anchor().y=clamp((drag.by-8+dy)/(innerHeight-launcher.offsetHeight-16));place();
 };
 launcher.onpointerup=e=>{
   if(drag?.id!==e.pointerId)return;
   const inward=(e.clientX-drag.x)*(drag.ix<.5?1:-1);
-  if(saved.mode&&drag.moving&&(saved.x<.5)===(drag.ix<.5)&&inward>=28&&inward>Math.abs(e.clientY-drag.y)){
-    saved.y=drag.iy;openTools();
-  }else if(drag.moving)save();
-  drag=undefined;
+  const gesture=drag;drag=undefined;
+  if(!gesture.moving)return;
+  if(saved.mode&&(anchor().x<.5)===(gesture.ix<.5)&&inward>=28&&inward>Math.abs(e.clientY-gesture.y)){
+    anchor().y=gesture.iy;
+    if(saved.swipe)openTools();else place();
+  }else {save();place()}
 };
-launcher.onlostpointercapture=()=>{
-  if(drag){saved.x=drag.ix;saved.y=drag.iy;drag=undefined;place()}
+launcher.onlostpointercapture=e=>{
+  if(drag?.id===e.pointerId){anchor().x=drag.ix;anchor().y=drag.iy;drag=undefined;place()}
 };
 launcher.onclick=e=>{
   if(e.detail&&suppress)return;
-  if(!saved.mode&&e.detail===2){saved.x=saved.x<.5?0:1;save();place()}
+  if(!saved.mode&&e.detail===2){anchor().x=anchor().x<.5?0:1;save();place()}
   if(tools.hidden)openTools();else hideTools();
 };
 window.addEventListener('resize',place);
+window.addEventListener('scrollend',()=>{if(!drag&&tools.hidden)place()});
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!tools.hidden){hideTools();e.preventDefault()}
 });
@@ -171,13 +220,14 @@ document.addEventListener('click',e=>{
   const b=(e.target as Element).closest('button');
   if(!b)return;
   const d=b.dataset;
+  if(b.id==='restore'){anchor().hidden=false;save();refresh();launcher.focus();return}
   if(b.id==='settings'){show(0);return}
   if(b.id==='close'||b.id==='done'){dialog.close();return}
   if(d.tool!==undefined){
     hideTools();
     if(Number(d.tool)<2)show(Number(d.tool)===1?0:2);
-    else if(d.tool==='2'){chapter=1-chapter;renderStory()}
-    else {saved.hidden=true;save();refresh();el('settings').focus()}
+    else if(d.tool==='2'){chapter=1-chapter;renderStory();place()}
+    else {anchor().hidden=true;save();refresh();el('restore').focus()}
     return;
   }
   if(d.nav!==undefined){tab=Number(d.nav);render();nav.querySelectorAll('button')[tab]!.focus();return}
@@ -189,8 +239,8 @@ document.addEventListener('click',e=>{
   else if(d.reset==='reading')Object.assign(saved,{font:100,button:100,leading:175});
   else if(d.reset==='palette')draft={accent:0,family:0};
   else if(d.reset==='appearance'){draft={accent:0,family:0};Object.assign(saved,draft,{glass:60})}
-  else if(d.reset==='position')Object.assign(saved,{x:defaults.x,y:defaults.y,hidden:false});
-  else if(d.reset==='visible')saved.hidden=!saved.hidden;
+  else if(d.reset==='position')Object.assign(anchor(),home());
+  else if(d.reset==='visible')anchor().hidden=!anchor().hidden;
   else return;
   const top=editor.scrollTop;
   save();render();editor.scrollTop=top;

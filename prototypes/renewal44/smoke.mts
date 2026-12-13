@@ -86,4 +86,44 @@ try{
   await mobile.locator('#launcher:focus').waitFor();
   assert.deepEqual(errors,[]);
   console.log('PASS Chrome touch emulation: fast inward swipe, first tap, focus return');
+  // A cancelled edge drag must restore the handle instead of switching sides or opening a tool.
+  const before=await mobile.locator('#launcher').boundingBox();
+  assert.ok(before);
+  for(const [type,x] of [['touchStart',before.x+20],['touchMove',55]] as const){
+    await touch.send('Input.dispatchTouchEvent',{type,touchPoints:[{x,y:before.y+25}]});
+  }
+  await touch.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+  await mobile.locator('#launcher:not(.left)').waitFor();
+  assert.deepEqual(await mobile.locator('#launcher').boundingBox(),before);
+  assert.ok(await mobile.locator('#tools').isHidden());
+
+  await click('#variants [data-mode="0"]');
+  const position=()=>p.locator('#launcher').boundingBox();
+  const row=await p.locator('#page p').boundingBox();
+  const action=await p.locator('#page .choices button').first().boundingBox();
+  const start=await position();assert.ok(action&&start);
+  await drag(action.x+(action.width-start.width)/2-start.x,action.y+(action.height-start.height)/2-start.y);
+  const home=await position();assert.ok(home);
+  assert.ok(home.y+home.height<=action.y||home.y>=action.y+action.height||
+    home.x+home.width<=action.x||home.x>=action.x+action.width);
+  await click('#variants [data-mode="1"]');
+  assert.deepEqual(await p.locator('#page p').boundingBox(),row);
+  const rail=await position();assert.ok(rail&&rail.width>=44);
+  await drag(rail.x>100?-320:320,35);
+  const moved=await position();assert.ok(moved&&moved.x!==rail.x);
+  await click('#variants [data-mode="0"]');
+  assert.deepEqual(await position(),home,'B should not overwrite A');
+  await click('#variants [data-mode="1"]');
+  assert.deepEqual(await position(),moved);
+  await click('#launcher');await click('[data-tool="0"]');await click('#swipe');await click('#done');
+  await p.reload();
+  assert.deepEqual(await position(),moved);
+  await drag(moved.x<100?65:-65,0);assert.ok(await p.locator('#tools').isHidden());
+  await click('#launcher');await click('[data-tool="3"]');
+  assert.ok(await p.locator('#restore:focus').isVisible());
+  await click('#restore');
+  assert.ok(await p.locator('#launcher:focus').isVisible());
+  assert.deepEqual(await position(),moved);
+  assert.deepEqual(errors,[]);
+  console.log('PASS independent A/B positions, action clearance, cancelled drag, optional swipe, find and restore');
 }finally{await browser.close()}

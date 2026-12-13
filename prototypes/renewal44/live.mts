@@ -1,4 +1,5 @@
 // Offline UI workbench only. No experiment switches in the shipped UI or its preferences.
+import './preview.mts';
 import assert from 'node:assert/strict';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
@@ -143,9 +144,17 @@ function arrange(source:string){
   lines.splice(first+1,0,slider!);
   moveBefore('<AppearanceControls','<div class="dmt-workspace-intro"><p class="dmt-eyebrow">材质');
   const arranged=taskPages(lines.join('\n'));
+  const sizeReset=between(arranged,'<div class="dmt-workspace-actions"><GameButton @click="onPreference(\'fontScale\'', '</div>')+'</div>';
+  const resetButton=between(sizeReset,'<GameButton','</GameButton>')+'</GameButton>';
+  const readingIntro=between(arranged,'<div class="dmt-workspace-intro"><p class="dmt-eyebrow">阅读','</div>')+'</div>';
   const heading=between(arranged,'<div class="dmt-workspace-intro"><p class="dmt-eyebrow">材质','</div>');
   const status=between(arranged,'<p role="status">{{dirty','</p>');
   return arranged.replace("label:'材质'","label:'外观'")
+   .replace(sizeReset,'')
+   .replace(readingIntro,`<div class="dmt-workspace-intro lab-reading-title">
+    <h3 id="dmt-reading-heading">阅读大小</h3>
+    ${resetButton.replace('恢复 100%','字号与按钮恢复 100%')}
+   </div>`)
    .replace('const {dirty}=editor;', `const {dirty,saving,loading,fontValid,applyDraft,cancelDraft}=editor;
     watch(()=>dirty.value||loading.value,active=>{
      const heading=workspace.value?.querySelector<HTMLElement>('#dmt-material-heading');
