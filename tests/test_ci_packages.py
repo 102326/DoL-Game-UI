@@ -330,15 +330,20 @@ class BuildEvidence(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             checks.write_json(root / 'dist/CJ3C_BUILD_RECEIPT.json', {'runId': 'local-producer'})
-            for env, expected in [({}, 'local-producer'), ({'MOODY_EVIDENCE_ID': 'explicit'}, 'explicit'),
-                                  ({'GITHUB_ACTIONS': 'true'}, None)]:
-                # Clearing the process environment loses empty Git config values on Windows.
-                # This test mocks subprocesses and only needs the Python mapping.
-                with self.subTest(env=env), patch.object(os, 'environ', dict(env)), patch.object(checks, 'ROOT', root):
-                    def observe(*args, **kwargs):
-                        self.assertEqual(os.environ.get('MOODY_EVIDENCE_ID'), expected)
-                        return '{}'
-                    with patch.object(checks.subprocess, 'check_output', side_effect=observe):
+            checks.write_json(root / 'project-identity.json', {'projectId': 'fixture'})
+            actions = {'GITHUB_ACTIONS': 'true', 'GITHUB_RUN_ID': '123', 'GITHUB_RUN_ATTEMPT': '2'}
+            with patch.object(checks, 'ROOT', root), patch.object(checks, 'observed_source', return_value={'head': 'abc'}):
+                for env, expected in [({}, 'local-producer'), ({'MOODY_EVIDENCE_ID': 'explicit'}, 'explicit'),
+                                      (actions, '123-2'), ({**actions, 'MOODY_EVIDENCE_ID': 'stale'}, '123-2')]:
+                    with self.subTest(env=env), patch.object(os, 'environ', dict(env)):
+                        identity = checks.observed_identity(reuse_build=True)
+                        self.assertEqual(identity['projectId'], 'fixture')
+                        self.assertEqual(identity['run']['id'], expected)
+                        if 'GITHUB_ACTIONS' in env:
+                            self.assertEqual(checks.build_identity(identity)['runId'], '123')
+                            self.assertEqual(identity['run']['attempt'], '2')
+                with patch.object(os, 'environ', {'GITHUB_ACTIONS': 'true'}):
+                    with self.assertRaisesRegex(AssertionError, 'Missing Actions build identity'):
                         checks.observed_identity(reuse_build=True)
 
     def test_stale_incomplete_receipts_and_report_limit(self):
