@@ -69,7 +69,7 @@ function setColor(role: ColorRole, value: string) {
   </div>
   <div class="dmt-workspace-actions sw-appearance-actions">
    <GameButton :disabled="saving || loading || !fontValid || !dirty" @click="applyDraft()">应用并保存</GameButton>
-   <GameButton v-if="presets || onSaveFont" :disabled="saving || (!dirty && !loading)" @click="cancelDraft">取消试色</GameButton>
+   <GameButton v-if="presets || onSaveFont" :disabled="saving || (!dirty && !loading)" @click="cancelDraft">放弃更改</GameButton>
    <GameButton :disabled="saving" @click="applyDraft(true)">恢复默认外观</GameButton>
   </div>
  </div>

@@ -1,9 +1,7 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 import playwright = require('playwright');
 import esbuild = require('esbuild');
 import options = require('./browser-options.cjs');
 import assert = require('node:assert/strict');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 const {chromium}=playwright,{buildSync}=esbuild;
 declare const Mirror:typeof import('../src/wardrobe/sidebar-preview');
 declare let ctrl:AbortController,recovered:number,lost:number,result:'pending'|'canvas'|'fallback';
@@ -26,4 +24,4 @@ declare let ctrl:AbortController,recovered:number,lost:number,result:'pending'|'
  // Ambiguous native sources are unsupported, not a reason for an empty wait.
  await add(true);assert.equal(await start(),'fallback');await p.evaluate(()=>ctrl.abort());
  assert.deepEqual(errors,[]);console.log('PASS immediate missing/ambiguous fallback, delayed native paint, bounded blank wait, recovery, loss and abort');
- }finally{await b.close()}})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+ }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

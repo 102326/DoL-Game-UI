@@ -1,10 +1,8 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 import playwright = require('playwright');
 import assert = require('node:assert/strict');
 import http = require('node:http');
 import pkg = require('../package.json');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {GameUiControls} from '../src/runtime/game-controls';
 import type {FloatingApi} from '../src/floating/preferences';
 import type {CombatControls} from '../src/combat/types';
@@ -52,4 +50,4 @@ const version=pkg.version;
   await page.evaluate(()=>StoneFree_official_ui.dispose());assert.equal(await page.locator('[data-sf-owner=SoftWetOfficialUI]').count(),0);assert.deepEqual(errors,[]);
   console.log('PASS built official package fresh defaults: visible Hub, animated flat combat, B focus off; persisted opt-outs and native restoration on restart; controlled fixture only');
  }finally{await browser?.close();await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()))}
-})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});

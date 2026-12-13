@@ -1,10 +1,8 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 import assert = require('node:assert/strict');
 import path = require('node:path');
 import playwright = require('playwright');
 import esbuild = require('esbuild');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 type Item={name:string;variable:string;description?:string};
 type Snapshot={variables:{worn:{upper:Item};wardrobeDefaults:{extraInfo:boolean}};worn:{upper:Item};setup:{clothes:{upper:Item[]}}};
 type ExtrasApi={render(snapshot:Snapshot,slot:string,equipment:HTMLElement,services:HTMLElement,refresh:()=>void):void;closeDetails():void;destroy():void};
@@ -82,7 +80,7 @@ const output=buildSync({entryPoints:[path.join(__dirname,'../src/wardrobe/extras
   await page.close();
  }
  const [{createServer},{default:vue}]=await Promise.all([import('vite'),import('@vitejs/plugin-vue')]);
- const server=await createServer({root:process.cwd(),configFile:false,plugins:[vue(),{name:'wardrobe-scene-fixture',configureServer(s){s.middlewares.use('/__wardrobe_scene__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<!doctype html><html><body></body></html>')})}}],optimizeDeps:{noDiscovery:true,include:['vue']},server:{host:'127.0.0.1',port:0},logLevel:'error'});
+ const server=await createServer({root:process.cwd(),configFile:false,plugins:[vue(),{name:'wardrobe-scene-fixture',configureServer(s){s.middlewares.use('/__wardrobe_scene__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<!doctype html><html><body></body></html>')})}}],optimizeDeps:{noDiscovery:true,include:['vue']},server:{host:'127.0.0.1',port:0,watch:null},logLevel:'error'});
  try{
   await server.listen();const address=server.httpServer?.address();assert.ok(address&&typeof address!=='string');
   for(const width of [1280,390])for(const nextFocused of [false,true]){
@@ -109,4 +107,4 @@ const output=buildSync({entryPoints:[path.join(__dirname,'../src/wardrobe/extras
   }
  }finally{await server.close()}
  }finally{await browser.close()}
-})().catch(error=>{receipt.terminalFailure(error);process.exitCode=1});
+})().catch(error=>{console.error(error);process.exitCode=1});

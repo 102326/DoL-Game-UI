@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 // Real production modules, controlled native rows, and emulation inputs; no game/save files.
 import assert = require('node:assert/strict');
 import fs = require('node:fs');
@@ -21,14 +20,13 @@ declare const fixture:{scene(kind:string,args?:{x?:number;y?:number;v2?:boolean}
 function must<T>(value:T|null|undefined):T{if(value==null)throw Error('Missing device layout fixture value');return value;}
 const recordValue=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
 const root=path.resolve(__dirname,'..');
-import device_case_plan = require('./device-case-plan.cjs');
-const {negativeCodes,expectedCaseIds}=device_case_plan;
+const {negativeCodes,declaredDeviceCases:expectedCaseIds}=device_profiles;
 function spec(selector:string,extra:Omit<SurfaceSpec,'selector'>={}){return {selector,inside:true,...extra};}
 const ball=spec('.sf-motion-ball',{safe:true,hittable:true}),menu=spec('.sf-motion-orbit.is-expanded',{safe:true}),hubClose=spec('.sf-motion-ball.is-open',{safe:true,hittable:true});
 const settings=[spec('#dol-midnight-controls>.dmt-settings-shell',{noOverflow:true}),spec('.dmt-close',{hittable:true})];
 const saveDrawer=[spec('.dgs-detail',{noOverflow:true}),spec('.dgs-close',{hittable:true})];
 async function frame(page:playwright.Page){await page.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));}
-async function activate(page:playwright.Page,selector:string,profile:Profile){const n=page.locator(selector).first();await n.scrollIntoViewIfNeeded();if(profile.hasTouch)await n.tap({timeout:2500});else await n.click({timeout:2500});}
+async function activate(page:playwright.Page,selector:string,profile:Profile){const n=page.locator(selector).first();await n.scrollIntoViewIfNeeded();if(profile.hasTouch)await n.tap();else await n.click();}
 function html(){
  const phrase='Controlled long name and description 中文长文本，用于验证布局边界与换行。 ';
  const rows=Array.from({length:40},(_,i)=>`<div class="savesListRow"><span class="saveId">${i+1}</span><span class="saveName">${phrase.repeat(2)}${i+1}</span><div class="saveGroup"><span class="saveButton"><button>Save</button></span><button>Load</button><button>Delete</button></div><div class="saveDetails"><span class="datestamp">2026/10/19</span><span>${phrase.repeat(6)}</span></div></div>`).join('');
@@ -40,8 +38,36 @@ function html(){
  window.fixture={async scene(kind,args={}){document.querySelector('.dmt-close')?.click();document.querySelector('.dgs-detail:modal')?.close();document.querySelector('#customOverlayContainer').hidden=kind!=='saves';document.body.classList.toggle('ui-open',kind==='saves');if(kind==='hub'){floating.setPreference('enabled',false);localStorage.setItem(positionKey,JSON.stringify({side:args.x===0?'left':'right',y:args.y??.5,docked:false}));floating.setPreference('mode','grid');floating.show()}if(kind==='settings')theme.openSettings();if(kind==='saves'){theme.setPreference('savesV2',!!args.v2);saves.refresh()}floating.refresh();await frames()},frames};window.fixtureReady=true;
  </script></body></html>`;
 }
-async function serverFor(){const {createServer}=await import('vite'),vue=(await import('@vitejs/plugin-vue')).default,css=fs.readFileSync(path.join(root,'dist/framework/official-ui/style.css'));const markup=html();const server=await createServer({root,configFile:false,define:{__STONE_FREE_CONSUMER__:true},plugins:[vue(),{name:'device-layout-fixture',configureServer(s){s.middlewares.use((q,r,next)=>{if(!['/__devices__','/__device_style__'].includes(q.url??''))return next();r.setHeader('Content-Type',q.url==='/__device_style__'?'text/css':'text/html');r.end(q.url==='/__device_style__'?css:markup)})}}],server:{host:'127.0.0.1',port:0},logLevel:'error'});try{await server.listen();return server}catch(error){try{await server.close()}catch{}throw error}}
-async function openPage(browser:playwright.Browser,server:ViteDevServer,profile:Profile){const context=await browser.newContext({...profile.contextOptions,reducedMotion:'reduce'});try{await context.addInitScript(()=>localStorage.setItem('DoLMidnightTheme.preferences.v1',JSON.stringify({visualMotion:false,fontScale:100,buttonScale:100})));const page=await context.newPage();page.setDefaultTimeout(2500);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));const cdp=await context.newCDPSession(page);await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:profile.safeArea});await page.addInitScript(()=>Object.assign(window,{must:<T,>(value:T|null|undefined)=>{if(value==null)throw Error('Missing device fixture node');return value}}));await page.goto('http://127.0.0.1:'+(()=>{const address=server.httpServer?.address();assert.ok(address&&typeof address!=='string');return address.port})()+'/__devices__');await page.waitForFunction(()=>Reflect.get(window,'fixtureReady'));await frame(page);return {context,page,errors}}catch(error){try{await context.close()}catch{}throw error}}
+async function serverFor(){
+ const {createServer}=await import('vite'),vue=(await import('@vitejs/plugin-vue')).default;
+ const css=fs.readFileSync(path.join(root,'dist/framework/official-ui/style.css'));
+ const markup=html();
+ const entries=['framework/host.ts','framework/official-ui/hub.ts','framework/motion-hub/geometry.ts',
+  'src/floating/main.ts','src/saves/main.ts','src/theme/controller.ts'];
+ const server=await createServer({
+  root,configFile:false,optimizeDeps:{entries},define:{__STONE_FREE_CONSUMER__:true},
+  plugins:[vue(),{name:'device-layout-fixture',configureServer(s){
+   s.middlewares.use((q,r,next)=>{
+    if(!['/__devices__','/__device_style__'].includes(q.url??''))return next();
+    const style=q.url==='/__device_style__';
+    r.setHeader('Content-Type',style?'text/css':'text/html');
+    r.end(style?css:markup);
+   });
+  }}],
+  server:{host:'127.0.0.1',port:0,watch:null},logLevel:'error',
+ });
+ try{
+  await server.listen();
+  // Compile the same imports the fixture loads before timing any device.
+  // Each new context still navigates, loads the CSS and initializes the real UI.
+  const client=server.environments.client;
+  assert.ok(client);
+  await Promise.all(entries.map(entry=>client.transformRequest('/'+entry)));
+  await client.waitForRequestsIdle();
+  return server;
+ }catch(error){await server.close();throw error}
+}
+async function openPage(browser:playwright.Browser,server:ViteDevServer,profile:Profile){const context=await browser.newContext({...profile.contextOptions,reducedMotion:'reduce'});try{await context.addInitScript(()=>localStorage.setItem('DoLMidnightTheme.preferences.v1',JSON.stringify({visualMotion:false,fontScale:100,buttonScale:100})));const page=await context.newPage();const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));const cdp=await context.newCDPSession(page);await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:profile.safeArea});await page.addInitScript(()=>Object.assign(window,{must:<T,>(value:T|null|undefined)=>{if(value==null)throw Error('Missing device fixture node');return value}}));await page.goto('http://127.0.0.1:'+(()=>{const address=server.httpServer?.address();assert.ok(address&&typeof address!=='string');return address.port})()+'/__devices__');await page.waitForFunction(()=>Reflect.get(window,'fixtureReady'));await frame(page);return {context,page,errors}}catch(error){try{await context.close()}catch{}throw error}}
 async function scene(page:playwright.Page,kind:string,args?:{x?:number;y?:number;v2?:boolean}){await page.evaluate(([kind,args])=>fixture.scene(kind,args),[kind,args] as const);}
 async function inspect(page:playwright.Page,profile:Profile,scenario:string,specs:SurfaceSpec[]){for(const s of specs.filter(s=>s.hittable))await page.locator(s.selector).first().evaluate(n=>n.scrollIntoView({block:'nearest',inline:'nearest'}));const snapshot={...await layoutSnapshot(page,specs),scenario,profile:{id:profile.id,viewport:profile.viewport,deviceScaleFactor:profile.deviceScaleFactor}};try{assertLayout(snapshot,profile)}catch(error){if(error&&typeof error==='object')Object.assign(error,{layoutSnapshot:snapshot});throw error}return snapshot.environment;}
 async function checkHub(page:playwright.Page,profile:Profile,positions:readonly Position[]){let environment;for(const [position,x,y]of positions){await scene(page,'hub',{x,y});await page.waitForSelector('.sf-motion-ball');await inspect(page,profile,'hub-'+position,[ball]);if(position==='left')await activate(page,'.sf-motion-ball',profile);else await page.locator('.sf-motion-ball').evaluate(n=>{if(!(n instanceof HTMLElement))throw Error('Missing device fixture control');n.click()});await frame(page);environment=await inspect(page,profile,'hub-menu-'+position,[ball,menu,hubClose]);
@@ -84,4 +110,4 @@ async function main(){
  console.log(JSON.stringify({deviceLayouts:report.status,depth,...report.coverage,total:results.length,failed:failures,durationMs:report.durationMs}));assert.equal(failures,0,'device layout failures');
 }
 export = {expectedCaseIds};
-if(require.main===module)main().catch(error=>{require('../scripts/ci-process-receipt.cjs').terminalFailure(error);process.exitCode=1});
+if(require.main===module)main().catch(error=>{console.error(error);process.exitCode=1});

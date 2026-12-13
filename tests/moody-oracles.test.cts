@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard","research"],"classification":"contract","granularity":"entry"}
 import assert = require('node:assert/strict');
 import playwright = require('playwright');
 import browserOptions = require('./browser-options.cjs');

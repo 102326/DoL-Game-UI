@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["research"],"classification":"contract","granularity":"entry"}
 // Controlled visual evidence plus deterministic checks. The owner judges material quality.
 import fs = require('node:fs');
 import path = require('node:path');
@@ -7,7 +6,6 @@ import assert = require('node:assert/strict');
 import cp = require('node:child_process');
 import crypto = require('node:crypto');
 import playwright = require('playwright');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {weatherSurface as candidateSurface} from '../prototypes/evolution-weather/renderer';
 import type {weatherSurface as v1Surface} from '../prototypes/evolution-weather/v1-renderer';
 type Snapshot=ReturnType<ReturnType<typeof candidateSurface>['snapshot']>;
@@ -87,4 +85,4 @@ const server=http.createServer((q,r)=>{const p=new URL(q.url??'/','http://local'
  const files=cp.execFileSync('git',['ls-files','--cached','--others','--exclude-standard','src/ui/weather','prototypes/evolution-weather','tests/evolution-rain-glass.cjs','tests/evolution-rain-model.test.cjs','vite.evolution-weather.config.ts'],{encoding:'utf8'}).trim().split('\n');
  fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({record,naturalTrails:natural,runoff,scope:'Controlled native SVG displacement / settings. Record compares identical fixture/viewport/operation at 1x; smoke uses quarter timeline. Visual acceptance belongs to owner; no physical optics claim.',runtime:{node:process.version,platform:process.platform,chromium:browser.version()},results,hashes:Object.fromEntries(files.map(f=>[f,crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex')]))},null,2));console.log('Evidence',out);
  }catch(e){try{await page?.screenshot({path:path.join(out,'failure.png')})}catch{}fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify({error:e instanceof Error?e.stack:String(e),results},null,2));throw e}finally{await context?.close();await browser?.close();await new Promise<void>(resolve=>server.close(()=>resolve()))}
-})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});

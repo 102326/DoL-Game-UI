@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["research"],"classification":"contract","granularity":"entry"}
 // C5 controlled addition: preserve C4 glass, compare the owned 3.x diagonal shower on/off.
 import fs = require('node:fs');
 import path = require('node:path');
@@ -8,7 +7,6 @@ import cp = require('node:child_process');
 import crypto = require('node:crypto');
 import playwright = require('playwright');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {weatherSurface} from '../prototypes/evolution-weather/renderer';
 const {chromium}=playwright;
 type Snapshot=ReturnType<ReturnType<typeof weatherSurface>['snapshot']>;
@@ -49,4 +47,4 @@ const server=http.createServer((q,r)=>{const n=new URL(q.url??'/','http://local'
   await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))});const hidden=await p.evaluate(()=>glass(weatherStudy.snapshot()));assert.equal(hidden.activeFrames,0);assert.equal(hidden.activePolls,0);await p.evaluate(()=>{Reflect.deleteProperty(document,'hidden');document.dispatchEvent(new Event('visibilitychange'));weatherStudy.close()});await p.waitForFunction(()=>weatherStudy.snapshot()?.disposed);assert.equal(await p.locator('.evo-material-layer').count(),0);await p.evaluate(()=>weatherStudy.reopen());await p.waitForFunction(()=>{const state=weatherStudy.snapshot();return !!state&&!state.disposed});assert.equal(await p.locator('.evo-material-layer').count(),1);if(scatter&&!baseline){assert.equal(await p.locator('[data-shower]').count(),0);assert.equal((await p.evaluate(()=>glass(weatherStudy.snapshot()))).showerEnabled,true);await p.screenshot({path:path.join(out,'default-no-toggle.png')})}
  }
  assert.deepEqual(errors,[]);const files=cp.execFileSync('git',['ls-files','--cached','--others','--exclude-standard','src/ui/weather','prototypes/evolution-weather','src/theme/kw-weather-shower.svg','tests/evolution-weather-shower.cjs','tests/evolution-rain-model.test.cjs','tests/evolution-scattered-shower.test.cjs','vite.evolution-weather.config.ts'],{encoding:'utf8'}).trim().split('\n');fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({scope:'C5 owned 3.x diagonal shower on C4 glass; isolated prototype, not visual acceptance or real-device evidence',baseline,record,force,scatter,runtime:{node:process.version,platform:process.platform,chromium:browser.version()},viewport:{width:1280,height:900,dpr:1},events,states,transitions,perf,errors,hashes:Object.fromEntries(files.map(f=>[f,crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex')]))},null,2));console.log(scatter?'PASS C5.2 scattered rain':force?'PASS C5.1 rain force':'PASS C5 shower',JSON.stringify(perf),'Evidence',out);
- }catch(e){try{await page?.screenshot({path:path.join(out,'failure.png')})}catch{}fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify({error:e instanceof Error?e.stack:String(e)},null,2));throw e}finally{await context?.close();await browser?.close();await new Promise(r=>server.close(r))}})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+ }catch(e){try{await page?.screenshot({path:path.join(out,'failure.png')})}catch{}fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify({error:e instanceof Error?e.stack:String(e)},null,2));throw e}finally{await context?.close();await browser?.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1});

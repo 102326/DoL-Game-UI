@@ -33,7 +33,10 @@ const group=process.argv.find(a=>a.startsWith('--group='))?.split('=')[1]||'all'
 assert.ok(['all','identity','inspector','surfaces','compat'].includes(group),'Unknown runtime group');
 const uncaughtPageError=process.argv.includes('--uncaught-page-error');
 assert.ok(!uncaughtPageError||['inspector','surfaces'].includes(group),'Page-error injection is limited to isolated test groups');
-require('node:child_process').execFileSync(process.execPath,[path.join(root,'node_modules/vite/bin/vite.js'),'build','--outDir','tests/artifacts/legacy-runtime'],{cwd:root,stdio:'inherit'});
+// Standalone invocations still prepare their own input. The suite prepares it once.
+if(process.env.SW_RUNTIME_BUILT!=='1'){
+ require('node:child_process').execFileSync(process.execPath,[path.join(root,'node_modules/vite/bin/vite.js'),'build','--outDir','tests/artifacts/legacy-runtime'],{cwd:root,stdio:'inherit'});
+}
 const {plugins,mutation}=mutations;
 (async()=>{
 const engine=(await build({plugins,entryPoints:[path.join(root,'src/runtime/ui.ts')],bundle:true,write:false,format:'iife',globalName:'UiRuntimeModule'})).outputFiles?.[0]?.text;
@@ -219,4 +222,4 @@ const browser=await chromium.launch(require('./browser-options.cjs'));try{
  }
  assert.deepEqual(errors,[],'UI_RUNTIME_PAGEERROR');
  console.log('PASS UI runtime: readonly Inspector/export/privacy/bounded events, native surfaces, scoped adapters/fallback/rollback/restart and unchanged native business state');
-}finally{await browser.close()}})().catch(e=>{require('../scripts/ci-process-receipt.cjs').terminalFailure(e);process.exitCode=1});
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

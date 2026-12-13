@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 import assert = require('node:assert/strict');
 import playwright = require('playwright');
 import esbuild = require('esbuild');

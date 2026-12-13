@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 import assert = require('node:assert/strict');
 import path = require('node:path');
 import child = require('node:child_process');

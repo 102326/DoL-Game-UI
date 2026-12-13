@@ -1,9 +1,7 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 import playwright = require('playwright');
 import esbuild = require('esbuild');
 import assert = require('node:assert/strict');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 const {chromium}=playwright,{buildSync}=esbuild;
 declare const Transfer:typeof import('../src/saves/transfer.ts');
 function installTransferProbe(value:string){
@@ -26,4 +24,4 @@ declare const saveTransferProbe:ReturnType<typeof installTransferProbe>;
  await p.evaluate(installTransferProbe,'export fixture');
  assert.equal(await p.locator('.dgs-transfer').count(),1,'Original export overlay is recognised');await p.evaluate(()=>saveTransferProbe.transfer.release());assert.equal(await p.locator('#source').innerHTML(),await p.evaluate(()=>saveTransferProbe.original));assert.equal(await p.evaluate(()=>saveTransferProbe.input.value),'export fixture');
  console.log('PASS transfer exact rollback, values, removed control stays removed, replaced overlay retained');
- }finally{await b.close()}})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+ }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

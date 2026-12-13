@@ -1,6 +1,4 @@
-// @ci-contract {"profiles":["research"],"classification":"contract","granularity":"named","caseSource":"check","rendererContexts":["sphere:2d"]}
 import cases = require('../scripts/ci-cases.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {Page} from 'playwright';
 import type {Ref} from 'vue';
 import type {sphereHub} from '../src/ui/golden-spin/hub-motion.ts';
@@ -9,7 +7,7 @@ type Controller=ReturnType<typeof sphereHub>;
 type Snapshot=ReturnType<Controller['inspect']>;
 // Authored HubApp preview surface; no game-host declaration.
 declare const goldenSpinLab:{controller:Controller;recorded:Ref<string[]>;setZoom(value:number):void;mountExtra():void;settleScene():void;unmount():void};
-declare global {interface Window {chargeSamples?:Promise<{early:Snapshot;settled:Snapshot;pointer:string}>;retired?:Controller}}
+declare global {interface Window {chargeSamples?:Promise<{early:Snapshot;elapsed:number;firstFrame:number|null;settled:Snapshot;pointer:string}>;retired?:Controller}}
 import assert = require('node:assert/strict');
 import fs = require('node:fs');
 import path = require('node:path');
@@ -30,9 +28,31 @@ import reverseHub = require('./hub-reversal-probe.cjs');
   const open=()=>page.waitForFunction(()=>goldenSpinLab.controller.inspect().phase==='open');
   const closed=()=>page.waitForFunction(()=>goldenSpinLab.controller.inspect().phase==='closed');
   await check('real tools unfold promptly alongside the sphere without a half-second gate',async()=>{
-   await page.evaluate(()=>{const ball=document.querySelector('.sf-motion-ball');if(!ball)throw Error('Missing charge fixture ball');window.chargeSamples=new Promise(resolve=>ball.addEventListener('click',async()=>{await new Promise(r=>setTimeout(r,120));const early=goldenSpinLab.controller.inspect();await new Promise(r=>setTimeout(r,280));resolve({early,settled:goldenSpinLab.controller.inspect(),pointer:(()=>{const petal=document.querySelector('.sf-motion-petal');if(!petal)throw Error('Missing charge fixture tool');return getComputedStyle(petal).pointerEvents})()})},{once:true}))});
+   // Begin the interaction with a laid-out, idle Hub. Keep the original clocks
+   // relative to the actual click, including the first opening frame.
+   await page.waitForFunction(()=>{
+    const state=goldenSpinLab.controller.inspect();
+    return state.geometryValid && !state.framePending && state.phase==='closed';
+   });
+   await page.evaluate(()=>{
+    const ball=document.querySelector('.sf-motion-ball');
+    if(!ball)throw Error('Missing charge fixture ball');
+    window.chargeSamples=new Promise(resolve=>ball.addEventListener('click',async()=>{
+     const start=performance.now();
+     let firstFrame:number|null=null;
+     requestAnimationFrame(()=>{firstFrame=performance.now()-start});
+     await new Promise(r=>setTimeout(r,120));
+     const early=goldenSpinLab.controller.inspect(), elapsed=performance.now()-start;
+     await new Promise(r=>setTimeout(r,280));
+     const petal=document.querySelector('.sf-motion-petal');
+     if(!petal)throw Error('Missing charge fixture tool');
+     resolve({early,elapsed,firstFrame,settled:goldenSpinLab.controller.inspect(),pointer:getComputedStyle(petal).pointerEvents});
+    },{once:true}));
+   });
    await ball.click();assert.equal(await ball.evaluate(n=>getComputedStyle(n).outlineStyle),'none','pointer activation must not show the old rectangular focus frame');const samples=await page.evaluate(()=>window.chargeSamples);
-   assert.ok(samples);assert.ok(samples.early.q>0,'tools must begin during the initial sphere effect');assert.ok(samples.early.sphere.speed>10);assert.equal(samples.settled.q,1,'menu is settled before the old 500ms gate');assert.notEqual(samples.pointer,'none','settled tools accept input');
+   assert.ok(samples);
+   console.log('Hub opening sample', {firstFrame:samples.firstFrame,elapsed:samples.elapsed,progress:samples.early.q,speed:samples.early.sphere.speed});
+   assert.ok(samples.early.q>0,'tools must begin during the initial sphere effect');assert.ok(samples.early.sphere.speed>10);assert.equal(samples.settled.q,1,'menu is settled before the old 500ms gate');assert.notEqual(samples.pointer,'none','settled tools accept input');
    await open();assert.equal((await inspect()).nodes,5);assert.equal(await nav.getAttribute('aria-hidden'),'false');
    for(const node of await page.locator('.sf-motion-petal').all())assert.ok(await node.evaluate(n=>{const r=n.getBoundingClientRect();return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}));
    await page.screenshot({path:path.join(out,'desktop-open.png')});
@@ -100,4 +120,4 @@ import reverseHub = require('./hub-reversal-probe.cjs');
   assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({checks,errors,coverage:'standalone real MotionHub; simulated tool contents; controlled Edge/CI Chromium',visualAcceptance:'full Hub pending'},null,2));
  }catch(e){if(p)await p.screenshot({path:path.join(out,'failure.png')}).catch(()=>{});fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify({error:e instanceof Error?e.stack:String(e),checks,errors,state:p?await p.evaluate(()=>typeof goldenSpinLab==='undefined'?undefined:goldenSpinLab.controller?.inspect()).catch(()=>null):null},null,2));throw e}
  finally{await browser.close();await server.close()}
-})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});

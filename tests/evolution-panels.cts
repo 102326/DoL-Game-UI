@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard","research"],"classification":"contract","granularity":"entry"}
 // Shared coordinate contract on actual native panel consumers; not game acceptance.
 import playwright = require('playwright');
 import assert = require('node:assert/strict');
@@ -6,7 +5,6 @@ import fs = require('node:fs');
 import path = require('node:path');
 import cp = require('node:child_process');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 const {chromium}=playwright;
 const preparationBaseline=process.argv.includes('--baseline-preparation');
 const originalPanels=preparationBaseline?cp.execFileSync('git',['show','936ec63288f1e6f66314cde84cebb17c8e77adee:src/panels/main.ts'],{encoding:'utf8'}):undefined;
@@ -14,7 +12,9 @@ declare const startPanelFixture:import('../src/panels/types').StartPanels;
 type Preparation={lateNative:boolean|'during-read';initial:{mounts:number;scans:number;reads:number;labels:(string|null)[]};failures:number;errors:string[]}&Record<'hiddenClickBlocked'|'hiddenRemoved'|'restored'|'renamed'|'ancestorHidden'|'ancestorRestored'|'inlineRefreshed'|'originalPreserved'|'bodyReplaced'|'rootReplaced'|'stopped',boolean>;
 type TraitPreparation={duringCount:boolean;count:string|undefined;traits:number;scans:number;separatorRestored:boolean};
 (async()=>{const {createServer}=await import('vite'),vue=(await import('@vitejs/plugin-vue')).default;
- const server=await createServer({configFile:false,plugins:[{name:'panel-preparation-baseline',enforce:'pre',load(id){if(preparationBaseline&&id.split('?')[0]===path.resolve('src/panels/main.ts'))return originalPanels}},vue(),{name:'evo-panels',configureServer(s){s.middlewares.use('/__evo_panels__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<!doctype html><html><body></body></html>')})}}],server:{host:'127.0.0.1',port:0},logLevel:'error'});let browser;
+ const server=await createServer({configFile:false,
+    optimizeDeps: { entries: ['src/panels/main.ts'] },
+    plugins:[{name:'panel-preparation-baseline',enforce:'pre',load(id){if(preparationBaseline&&id.split('?')[0]===path.resolve('src/panels/main.ts'))return originalPanels}},vue(),{name:'evo-panels',configureServer(s){s.middlewares.use('/__evo_panels__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<!doctype html><html><body></body></html>')})}}],server:{host:'127.0.0.1',port:0,watch:null},logLevel:'error'});let browser;
  try{await server.listen();const address=server.httpServer?.address();if(!address||typeof address==='string')throw Error('Missing Vite TCP endpoint');browser=await chromium.launch(browserOptions);const results=[];
  for(const kind of ['journal','traits','statistics','feats','cheats','options']){
   const page=await browser.newPage();await page.goto('http://127.0.0.1:'+address.port+'/__evo_panels__');await page.addStyleTag({path:'dist/framework/official-ui/style.css'});
@@ -86,4 +86,4 @@ type TraitPreparation={duringCount:boolean;count:string|undefined;traits:number;
  }
  console.log('PASS panel preparation: self writes settle once; late native changes, live visibility, inline/body/root replacement and teardown remain observable');
  }finally{await browser?.close();await server.close()}
-})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});

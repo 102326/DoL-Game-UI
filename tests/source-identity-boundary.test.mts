@@ -1,11 +1,10 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"native"}
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {sourceIdentity,observeSource} from '../scripts/ci/source.ts';
+import {sourceIdentity} from '../scripts/ci/source.ts';
 
 test('source identity retains raw byte drift even when Git normalizes a clean file',t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sw-source-'));
@@ -23,9 +22,4 @@ test('source identity retains raw byte drift even when Git normalizes a clean fi
  fs.writeFileSync(path.join(dir,'untracked.txt'),'new');const untracked=sourceIdentity(dir);assert.equal(untracked.dirty,true);assert.notEqual(untracked.contentSha256,clean.contentSha256);fs.unlinkSync(path.join(dir,'untracked.txt'));
  fs.writeFileSync(path.join(dir,'package-lock.json'),'{"changed":true}\n');const lock=sourceIdentity(dir);assert.equal(lock.dirty,true);assert.notEqual(lock.lockSha256,clean.lockSha256);assert.notEqual(lock.contentSha256,clean.contentSha256);
  fs.writeFileSync(path.join(dir,'package-lock.json'),'{}\n');fs.unlinkSync(path.join(dir,'owned.txt'));const missing=sourceIdentity(dir);assert.equal(missing.dirty,true);assert.notEqual(missing.contentSha256,clean.contentSha256);
-});
-test('source-less structural fixtures remain opaque and unavailable real source cannot become PASS',()=>{
- for(const source of [undefined,null,0,'fixture',{future:{keep:true}}, {tree:'',opaque:true}])assert.equal(observeSource({root:'not-used',identity:{source}}),source);
- const absent=path.join(os.tmpdir(),'sw-source-missing-'+process.pid+'-'+Date.now());assert.equal(fs.existsSync(absent),false);
- const result=observeSource({root:absent,identity:{source:{tree:'real'}}});assert.ok(result&&typeof result==='object'&&'error' in result&&'message' in result);assert.equal(result.error,'SourceUnavailable');assert.ok(typeof result.message==='string');assert.ok(result.message.length<=200);
 });

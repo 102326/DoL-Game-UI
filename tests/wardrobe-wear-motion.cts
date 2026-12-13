@@ -1,8 +1,6 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 import assert = require('node:assert/strict');
 import playwright = require('playwright');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {Host,Participant} from '../framework/contracts';
 declare const testWardrobe:{destroy():void;setEnabled(value:boolean):void};
 declare const releaseTest:{host:Pick<Host,'invalidateScene'|'dispose'>;root:unknown;list:Element};
@@ -13,7 +11,7 @@ declare let wearAnimation:Animation|undefined;
 const {chromium}=playwright;
 (async()=>{
  const [{createServer},{default:vue}]=await Promise.all([import('vite'),import('@vitejs/plugin-vue')]);
- const server=await createServer({root:process.cwd(),configFile:false,plugins:[vue(),{name:'wardrobe-wear-fixture',configureServer(s){s.middlewares.use('/__wardrobe_wear__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<html><body></body></html>')})}}],optimizeDeps:{noDiscovery:true,include:['vue']},server:{host:'127.0.0.1',port:0},logLevel:'error'});
+ const server=await createServer({root:process.cwd(),configFile:false,plugins:[vue(),{name:'wardrobe-wear-fixture',configureServer(s){s.middlewares.use('/__wardrobe_wear__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<html><body></body></html>')})}}],optimizeDeps:{noDiscovery:true,include:['vue']},server:{host:'127.0.0.1',port:0,watch:null},logLevel:'error'});
  const browser=await chromium.launch(browserOptions);
  try{
   await server.listen();const address=server.httpServer?.address();assert.ok(address&&typeof address!=='string');const port=address.port;const page=await browser.newPage({viewport:{width:1000,height:800}});
@@ -67,4 +65,4 @@ const {chromium}=playwright;
   }
   console.log('PASS actual wardrobe wear material at 80/100/125% zoom, native callback/teardown, and current versus stale-scene native-list release');
  }finally{await browser.close();await server.close()}
-})().catch(error=>{receipt.terminalFailure(error);process.exitCode=1});
+})().catch(error=>{console.error(error);process.exitCode=1});

@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["research"],"classification":"contract","granularity":"checkpoint","caseSource":"caseCheckpoint","rendererContexts":["weather:2d"]}
 import cases = require('../scripts/ci-cases.cjs');
 const {caseCheckpoint}=cases;
 import assert = require('node:assert/strict');
@@ -9,7 +8,6 @@ import crypto = require('node:crypto');
 import cp = require('node:child_process');
 import playwright = require('playwright');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {weatherSurface as v1WeatherSurface} from '../prototypes/evolution-weather/v1-renderer';
 const {chromium}=playwright;
 type Snapshot=ReturnType<ReturnType<typeof v1WeatherSurface>['snapshot']>;
@@ -40,4 +38,4 @@ const server=http.createServer((q,r)=>{const url=new URL(q.url??'/','http://loca
  const hashes=Object.fromEntries(files.map(f=>[f,crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex')]));
  fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({scope:'Controlled actual settings component; first visual candidate, short W4 observation only, not long-term/device/game acceptance',checks,snapshots,errors,hashes,enduranceMs:Number(process.env.EVO_WEATHER_ENDURANCE_MS||1200),runtime:{platform:process.platform,node:process.version,chromium:browser.version()}},null,2));console.log('PASS EVO-V1',checks.length,'groups; evidence',out);
  }finally{await context?.close();await browser?.close();await new Promise(resolve=>server.close(resolve))}
-})().catch(e=>{receipt.terminalFailure(e);fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify({error:e instanceof Error?e.stack:String(e)},null,2));process.exitCode=1});
+})().catch(e=>{console.error(e);fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify({error:e instanceof Error?e.stack:String(e)},null,2));process.exitCode=1});

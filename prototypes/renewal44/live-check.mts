@@ -46,7 +46,13 @@ try {
  await choose('材质');
  assert.equal(await portal.evaluate(n=>n.scrollTop),0);
  const initial=await color.inputValue();
- await color.fill('#33bbaa');await font.fill('Georgia');
+ await color.fill('#33bbaa');
+ await font.click();
+ for(const letter of 'Georgia'){
+  await font.pressSequentially(letter);
+  assert.ok(await font.evaluate(node=>node===document.activeElement),'typing keeps focus on the original input');
+ }
+ assert.equal(await font.inputValue(),'Georgia');
  const ttf=process.env.REVIEW_TTF;
  const faceCount=()=>Array.from(document.fonts).filter(f=>f.family.includes('SoftWet TTF Preview')).length;
  if(ttf){
@@ -54,7 +60,10 @@ try {
   await page.waitForFunction(faceCount);
  }
  await choose('阅读');await checkTop();
+ const footer=dialog.locator('.dmt-settings-footer [role=status]');
+ assert.match(await footer.innerText(),/颜色或字体尚未保存.*材质/);
  await slider('按钮大小').press('ArrowLeft');
+ assert.match(await footer.innerText(),/尚未保存/,'immediate size change must not obscure the unsaved appearance');
  await choose('材质');
  assert.equal(await font.inputValue(),'Georgia');
  assert.equal(await color.inputValue(),'#33bbaa');
@@ -63,7 +72,8 @@ try {
  assert.equal(await font.inputValue(),'Georgia');
  assert.equal(await color.inputValue(),'#33bbaa');
  if(ttf)assert.equal(await page.evaluate(faceCount),1);
- await choose('取消试色');
+ await choose('放弃更改');
+ assert.doesNotMatch(await footer.innerText(),/尚未保存/);
  assert.equal(await page.evaluate(faceCount),0);
  assert.equal(await font.inputValue(),'');
  assert.equal(await color.inputValue(),initial);
@@ -98,7 +108,7 @@ try {
  await checkTop();
  await page.setViewportSize({width:700,height:390});
  await choose('材质');
- await font.fill('Georgia');await choose('取消试色');
+ await font.fill('Georgia');await choose('放弃更改');
  assert.equal(await font.inputValue(),'Verdana');
  if(ttf){
   await dialog.locator('input[type=file]').setInputFiles(ttf);

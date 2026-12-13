@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard","research"],"classification":"contract","granularity":"checkpoint","caseSource":"caseCheckpoint","rendererContexts":["sphere:2d"]}
 import assert = require('node:assert/strict');
 import fs = require('node:fs');
 import path = require('node:path');
@@ -143,6 +142,6 @@ if (require.main === module) (async () => {
  const browser = await playwright.chromium.launch(require('./browser-options.cjs'));
  try { await verifyHubPlacement(browser); } finally { await browser.close(); }
 })().catch(error => {
- require('../scripts/ci-process-receipt.cjs').terminalFailure(error);
+ console.error(error);
  process.exitCode = 1;
 });

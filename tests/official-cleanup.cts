@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"checkpoint","caseSource":"caseCheckpoint"}
 import cases = require('../scripts/ci-cases.cjs');
 const {caseCheckpoint}=cases;
 // Actual official entry, fault injection after real cleanup, controlled HTML only.

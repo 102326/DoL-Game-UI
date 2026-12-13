@@ -1,15 +1,13 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 import assert = require('node:assert/strict');
 import playwright = require('playwright');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {Page} from 'playwright';
 
 declare const fixture:{calls:{resolve:(canvas:HTMLCanvasElement)=>void;reject:(error:Error)=>void}[];api:{refresh():void;setEnabled(value:boolean):void}};
 const {chromium}=playwright;
 (async()=>{
  const [{createServer},{default:vue}]=await Promise.all([import('vite'),import('@vitejs/plugin-vue')]);
- const server=await createServer({root:process.cwd(),configFile:false,plugins:[{name:'controlled-outfit-renderer',enforce:'pre',load(id){if(id.replaceAll('\\','/').endsWith('/src/wardrobe/render.ts'))return `export function renderOutfit(){return new Promise((resolve,reject)=>window.fixture.calls.push({resolve,reject}))}`}},vue(),{name:'preview-loading-fixture',configureServer(s){s.middlewares.use('/__preview_loading__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<html><body></body></html>')})}}],optimizeDeps:{noDiscovery:true,include:['vue']},server:{host:'127.0.0.1',port:0},logLevel:'error'});
+ const server=await createServer({root:process.cwd(),configFile:false,plugins:[{name:'controlled-outfit-renderer',enforce:'pre',load(id){if(id.replaceAll('\\','/').endsWith('/src/wardrobe/render.ts'))return `export function renderOutfit(){return new Promise((resolve,reject)=>window.fixture.calls.push({resolve,reject}))}`}},vue(),{name:'preview-loading-fixture',configureServer(s){s.middlewares.use('/__preview_loading__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<html><body></body></html>')})}}],optimizeDeps:{noDiscovery:true,include:['vue']},server:{host:'127.0.0.1',port:0,watch:null},logLevel:'error'});
  const browser=await chromium.launch(browserOptions);
  try{
   await server.listen();const address=server.httpServer?.address();assert.ok(address&&typeof address!=='string');const port=address.port;
@@ -59,4 +57,4 @@ const {chromium}=playwright;
   }
   console.log('PASS actual wardrobe preview orchestration with controlled renderer; native Renderer not tested');
  }finally{await browser.close();await server.close()}
-})().catch(error=>{receipt.terminalFailure(error);process.exitCode=1});
+})().catch(error=>{console.error(error);process.exitCode=1});

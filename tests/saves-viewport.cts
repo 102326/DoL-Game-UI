@@ -1,9 +1,7 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 // Real save/theme modules with isolated rows and a representative native overlay wrapper.
 import playwright = require('playwright');
 import assert = require('node:assert/strict');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {Preferences,PreferenceKey} from '../src/theme/preferences';
 import type {startSaves} from '../src/saves/main';
 const {chromium}=playwright;
@@ -21,7 +19,9 @@ async function setupFixture(){
  const {createServer}=await import('vite'),vue=(await import('@vitejs/plugin-vue')).default;
  const rows=Array.from({length:40},(_,i)=>`<div class="savesListRow"><span class="saveId">${i+1}</span><span class="saveName">Fixture ${i+1}</span><div class="saveGroup"><span class="saveButton"><button>Save</button></span><button>Load</button></div><div class="saveDetails"><span class="datestamp">2026/10/19</span><span>Isolated description ${i+1}</span></div></div>`).join('');
  const html=`<!doctype html><html data-stone-free data-dol-midnight><head><style>body{margin:0}#customOverlayContainer{position:fixed;inset:0;display:grid;place-items:center}#customOverlay{position:relative;display:flex;flex-direction:column;width:min(1000px,calc(100% - 24px));height:800px;max-height:calc(100% - 24px);box-sizing:border-box;padding:8px}#customOverlayTitle{display:flex;flex:none;flex-direction:column}#customOverlayContent{flex:1;min-height:0;overflow:auto}.hidden{display:none}</style></head><body><div id="customOverlayContainer"><div id="customOverlay" data-overlay="saves"><div id="customOverlayTitle"><div id="overlayTabs"><button>Saves</button><button>Import / Export</button></div></div><div id="customOverlayContent"><div id="saveList"><div id="savesListContainer">${rows}</div><ul class="buttons"><li><button id="fixture-bottom-action">Bottom native action</button></li></ul></div></div></div></div><script type="module">(${setupFixture.toString()})()</script></body></html>`;
- const server=await createServer({configFile:false,plugins:[vue(),{name:'save-viewport-fixture',configureServer(s){s.middlewares.use('/__save_viewport__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end(html)})}}],server:{host:'127.0.0.1',port:0},logLevel:'error'});
+ const server=await createServer({configFile:false,
+    optimizeDeps: { entries: ['src/saves/main.ts', 'src/theme/controller.ts'] },
+    plugins:[vue(),{name:'save-viewport-fixture',configureServer(s){s.middlewares.use('/__save_viewport__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end(html)})}}],server:{host:'127.0.0.1',port:0,watch:null},logLevel:'error'});
  let browser:playwright.Browser|undefined;
  try{
   await server.listen();browser=await chromium.launch(browserOptions);
@@ -52,4 +52,4 @@ async function setupFixture(){
   assert.deepEqual(errors,[]);
   console.log('PASS save drawer/non-drawer, 2K/tablet/narrow viewports at 100%, bottom native hitbox and persisted mode after fixture reload; not physical iPad or real save/load proof');
  }finally{await browser?.close();await server.close()}
-})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});

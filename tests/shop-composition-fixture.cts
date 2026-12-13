@@ -1,10 +1,8 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 // Neutral shop fixture: scripted composition events are not an operating-system IME.
 import assert = require('node:assert/strict');
 import playwright = require('playwright');
 const { chromium } = playwright;
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 declare const fixtureHost: ReturnType<typeof import('../framework/host').createHost>,
   fixtureUi: ReturnType<typeof import('../src/shop/main').startShop>;
 declare global {
@@ -151,7 +149,7 @@ async function checkShortViewport(page: playwright.Page) {
       },
     ],
     optimizeDeps: { noDiscovery: true, include: ['vue'] },
-    server: { host: '127.0.0.1', port: 0 },
+    server: { host: '127.0.0.1', port: 0, watch: null },
     logLevel: 'error',
   });
   const browser = await chromium.launch(browserOptions);
@@ -454,6 +452,6 @@ async function checkShortViewport(page: playwright.Page) {
     await server.close();
   }
 })().catch((e) => {
-  receipt.terminalFailure(e);
+  console.error(e);
   process.exitCode = 1;
 });

@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["research"],"classification":"contract","granularity":"named","caseSource":"check"}
 import cases = require('../scripts/ci-cases.cjs');
 const {runCase}=cases;
 // Real settings/controller and native-overlay presentation on first-party controlled HTML.
@@ -80,4 +79,4 @@ function must<T>(value:T|null|undefined):T{if(value==null)throw Error('Missing w
   fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({checks,errors,scope:'Mac/CI Chromium controlled real settings; simulated native overlay; not game/device acceptance',visualAcceptance:'window batch pending; sphere accepted by owner'},null,2));
  }catch(e){if(failedPage)await failedPage.screenshot({path:path.join(out,'failure.png')}).catch(()=>{});fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify({error:e instanceof Error?e.stack:String(e),checks,errors},null,2));throw e}
  finally{await browser.close();await server.close()}
-})().catch(e=>{require('../scripts/ci-process-receipt.cjs').terminalFailure(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});

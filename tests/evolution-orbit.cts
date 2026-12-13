@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard","research"],"classification":"contract","granularity":"entry"}
 // Real OrbitFocus, production CSS and native buttons; no game state.
 import assert = require('node:assert/strict');
 import fs = require('node:fs');
@@ -6,7 +5,6 @@ import path = require('node:path');
 import cp = require('node:child_process');
 import playwright = require('playwright');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {App,Component} from 'vue';
 declare const orbitResources:{stats():{resize:number;mutation:number;frames:number};late():void};
 declare const orbitFixture:{state:{active:string};app:Pick<App,'unmount'>;nextTick:typeof import('vue').nextTick;calls():number};
@@ -16,7 +14,9 @@ const {chromium}=playwright;
  const baseline=process.argv.includes('--baseline'),revision='5b028d0bc5fc9de2e0245d22a925a47b6c325286';
  const old=baseline?cp.execFileSync('git',['show',revision+':src/ui/OrbitFocus.vue'],{encoding:'utf8'}):undefined;
  const {createServer}=await import('vite'),vue=(await import('@vitejs/plugin-vue')).default;
- const server=await createServer({configFile:false,plugins:[...(baseline?[{name:'frozen-orbit',enforce:'pre' as const,load(id:string){if(id.replaceAll('\\','/').endsWith('/src/ui/OrbitFocus.vue'))return old}}]:[]),vue(),{name:'orbit-fixture',resolveId(id){if(id==='/__orbit_vue__.js')return '\0orbit-vue'},load(id){if(id==='\0orbit-vue')return "export {createApp,h,reactive,nextTick} from 'vue'"},configureServer(s){s.middlewares.use('/__orbit__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<!doctype html><html><body></body></html>')})}}],server:{host:'127.0.0.1',port:0},logLevel:'error'});
+ const server=await createServer({configFile:false,
+    optimizeDeps: { entries: ['src/ui/OrbitFocus.vue'] },
+    plugins:[...(baseline?[{name:'frozen-orbit',enforce:'pre' as const,load(id:string){if(id.replaceAll('\\','/').endsWith('/src/ui/OrbitFocus.vue'))return old}}]:[]),vue(),{name:'orbit-fixture',resolveId(id){if(id==='/__orbit_vue__.js')return '\0orbit-vue'},load(id){if(id==='\0orbit-vue')return "export {createApp,h,reactive,nextTick} from 'vue'"},configureServer(s){s.middlewares.use('/__orbit__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<!doctype html><html><body></body></html>')})}}],server:{host:'127.0.0.1',port:0,watch:null},logLevel:'error'});
  let browser,resources;const results=[];fs.mkdirSync('tests/artifacts/evolution',{recursive:true});
  try{await server.listen();const address=server.httpServer?.address();assert.ok(address&&typeof address!=='string');const port=address.port;browser=await chromium.launch(browserOptions);const p=await browser.newPage({viewport:{width:1100,height:800}}),errors:string[]=[];p.on('pageerror',e=>errors.push(e.message));
  await p.goto('http://127.0.0.1:'+port+'/__orbit__');await p.evaluate(()=>Object.assign(window,{must:<T,>(value:T|null)=>{if(!value)throw Error('Missing orbit fixture');return value}}));await p.addStyleTag({path:'dist/framework/official-ui/style.css'});await p.addStyleTag({path:'src/theme/settings-workspace.css'});
@@ -63,4 +63,4 @@ const {chromium}=playwright;
  resources=await p.evaluate(()=>orbitResources.stats());assert.deepEqual(resources,{resize:0,mutation:0,frames:0});
  console.log('PASS orbit scroll, native clicks, reduced motion, hidden/zero-size recovery and pending unmount');
  }finally{fs.writeFileSync('tests/artifacts/evolution/orbit'+(baseline?'-baseline':'')+'.json',JSON.stringify({baseline,revision,results,resources},null,2));await browser?.close();await server.close()}
-})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});

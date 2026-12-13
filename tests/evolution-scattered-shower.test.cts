@@ -1,5 +1,4 @@
 import esbuild = require('esbuild');
-// @ci-contract {"profiles":["research"],"classification":"contract","granularity":"native"}
 import nodeTest = require('node:test');
 import assert = require('node:assert/strict');
 import fs = require('node:fs');

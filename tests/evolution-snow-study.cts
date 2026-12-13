@@ -7,7 +7,6 @@ import cp = require('node:child_process');
 import crypto = require('node:crypto');
 import playwright = require('playwright');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {weatherSurface} from '../prototypes/evolution-weather/renderer';
 const {chromium}=playwright;
 type Snapshot=ReturnType<ReturnType<typeof weatherSurface>['snapshot']>;type Glass=Extract<Snapshot,{microVisible:number}>;type SnowGlass=Glass&{icePlates:number;snowflakes:number;iceBounds:NonNullable<Glass['iceBounds']>;flakeBounds:NonNullable<Glass['flakeBounds']>};
@@ -57,4 +56,4 @@ const server=http.createServer((q,r)=>{const name=new URL(q.url??'/','http://loc
  const media=fs.readdirSync(out).filter(f=>/\.(png|mp4)$/.test(f)),files=Object.fromEntries(media.map(f=>[f,{bytes:fs.statSync(path.join(out,f)).size,sha256:hash(fs.readFileSync(path.join(out,f)))}]));
  const report={scope:'R11 snow and controlled role prototypes; not owner visual acceptance, in-game integration, physical devices, GPU/FPS or long-term performance proof.',source:cp.execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),workingTree:!!cp.execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),record,viewport:{width:1280,height:900,dpr:1},runtime:{node:process.version,platform:process.platform,chromium:browser.version()},results,rainHashes,rainComposedHashes,snowHashes,errors,hashes:before,build:{id:buildId,command:'node node_modules/vite/bin/vite.js build --config vite.evolution-weather.config.ts',fresh:true,hashes:buildHashes},files};fs.writeFileSync(path.join(out,'snow-evidence.json'),JSON.stringify(report,null,2));assert.ok(Object.values(files).reduce((n,f)=>n+f.bytes,0)+fs.statSync(path.join(out,'snow-evidence.json')).size<=16*1024*1024,'new study media exceeded 16 MiB; no truncation permitted');console.log('PASS R11',JSON.stringify(results.map(r=>({mode:r.mode,perf:r.perf,roles:r.roleResults.length}))),out);
  }catch(e){try{await page?.screenshot({path:path.join(out,'failure.png')})}catch{}fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify({error:e instanceof Error?e.stack:String(e),results,errors,diagnostic:await page?.evaluate(()=>typeof snowLab!=='undefined'?snowLab.snapshot():typeof weatherStudy!=='undefined'?weatherStudy.snapshot():undefined).catch(()=>undefined)},null,2));throw e}finally{await context?.close();await browser?.close();await new Promise<void>(resolve=>server.close(()=>resolve()))}
-})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});

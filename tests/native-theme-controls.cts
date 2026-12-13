@@ -1,8 +1,6 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 import assert = require('node:assert/strict');
 import playwright = require('playwright');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 (async()=>{
  const browser=await playwright.chromium.launch(browserOptions);
  try{
@@ -79,4 +77,4 @@ import receipt = require('../scripts/ci-process-receipt.cjs');
   await page.locator('html').evaluate(n=>n.removeAttribute('data-sw-sidebar-theme'));assert.deepEqual(await read('#story-title'),dark);assert.deepEqual(await read('#custom'),darkButton);assert.deepEqual(await read('#foreign'),foreign);
   console.log('PASS native theme title and navigation: two light presets, hover/focus/disabled, dark and foreign isolation');
  }finally{await browser.close()}
-})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,11 +1,9 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 import fs = require('node:fs');
 import path = require('node:path');
 import assert = require('node:assert/strict');
 import playwright = require('playwright');
 import esbuild = require('esbuild');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {Host,Participant,Command,Cleanup,Json,CommandResult} from '../framework/contracts';
 declare const TestHost:typeof import('../framework/host');
 declare const h:Host,DoLUiHost:Host,a:Participant,uncertain:Participant;
@@ -115,4 +113,4 @@ const checks:string[]=[],check=async(name:string,fn:()=>Promise<void>)=>{await f
   });
   fs.writeFileSync(path.join(dir,'result.json'),JSON.stringify({status:'passed',checks,limits:['Browser fixture, not physical touch or native gameplay','Command returned means provider witness available, not universal business success']},null,2));console.log(dir);
  } finally {await browser.close()}
-})().catch(e=>{fs.writeFileSync(path.join(dir,'failure.json'),JSON.stringify({status:'failed',checks,error:e instanceof Error?e.message:String(e)},null,2));receipt.terminalFailure(e);process.exitCode=1});
+})().catch(e=>{fs.writeFileSync(path.join(dir,'failure.json'),JSON.stringify({status:'failed',checks,error:e instanceof Error?e.message:String(e)},null,2));console.error(e);process.exitCode=1});

@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 import playwright = require('playwright');
 import assert = require('node:assert/strict');
 import fs = require('node:fs');
@@ -6,7 +5,6 @@ import cp = require('node:child_process');
 import type {readGameWeather} from '../framework/official-ui/weather';
 import type {setMasterEnabled} from '../src/runtime/master';
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 const {chromium}=playwright;
 type WeatherInput={name:string;precipitation:string;fog?:number;overcast?:number;enableLightning?:boolean;precipitationIntensity?:number};
 declare const moveMaterial:(node:HTMLElement,translate:string,scale:string)=>void;
@@ -110,4 +108,4 @@ declare global {interface Window {weatherValue:WeatherInput;reads:number;Weather
  await p.evaluate(()=>{must(document.querySelector<HTMLDialogElement>('#dol-midnight-controls')).close();document.documentElement.removeAttribute('data-dgu-settings-open');nav.refresh()});assert.equal(await p.locator('.kw-heading-weather,.sf-weather-canvas,.evo-material-layer').count(),0);const closedReads=await p.evaluate(()=>window.reads);await p.waitForTimeout(2100);assert.equal(await p.evaluate(()=>window.reads),closedReads,'closed headers stop the shared timer');
  await p.evaluate(()=>{must(document.querySelector<HTMLElement>('#customOverlay')).classList.remove('hidden');nav.refresh();master(false);nav.refresh()});assert.equal(await p.locator('.kw-heading-weather').count(),0);await p.evaluate(()=>{master(true);nav.refresh();weatherValue={name:'lightPrecipitation',precipitation:'rain'};nav.refresh();nav.dispose()});assert.equal(await p.locator('.kw-heading-weather,[data-kw-nav-control]').count(),0);await p.waitForTimeout(700);assert.equal(await p.locator('.kw-heading-weather').count(),0);assert.deepEqual(errors,[]);
  console.log('PASS public weather and rain-intensity mapping, unknown/throwing provider, unchanged state, six material treatments, bounded full header/category coverage, native body input, bounded independent glass droplets and environmental lightning, interrupted handoff and focus, native hits, unchanged Acrylic composition, static reduced/off mode, shared native/settings state, resize, live update, timer stop, master and cleanup');
-}finally{await b.close()}})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

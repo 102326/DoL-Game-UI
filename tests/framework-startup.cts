@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"composed","caseSource":"caseCheckpoint","includes":[{"prefix":"cleanup","source":"tests/official-cleanup.cjs"},{"prefix":"select","source":"tests/owned-select.cjs"}]}
 // Real built player entries on controlled HTML. No game/Loader or physical-device claim.
 import cases = require('../scripts/ci-cases.cjs');
 import assert = require('node:assert/strict');
@@ -8,7 +7,6 @@ import playwright = require('playwright');
 import esbuild = require('esbuild');
 import pkg = require('../package.json');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import cleanup = require('./official-cleanup.cjs');
 import selects = require('./owned-select.cjs');
 import type {Host,MountContext,Cleanup} from '../framework/contracts';
@@ -51,17 +49,19 @@ const root=path.resolve(__dirname,'..');
     const initial=await page.getByLabel('界面底色',{exact:true}).inputValue();
     await choose('青灰');
     assert.match(await footer.innerText(),/尚未保存/);
-    await choose('取消试色');
+    await choose('放弃更改');
     assert.doesNotMatch(await footer.innerText(),/尚未保存/);
     assert.equal(await page.getByLabel('界面底色',{exact:true}).inputValue(),initial);
     await page.getByLabel('本机字体',{exact:true}).fill('Georgia');
     assert.match(await footer.innerText(),/尚未保存/);
     await choose('阅读');
-    assert.doesNotMatch(await footer.innerText(),/尚未保存/);
+    assert.match(await footer.innerText(),/颜色或字体尚未保存.*材质/);
     await choose('材质');
+    assert.equal(await page.getByLabel('本机字体',{exact:true}).inputValue(),'Georgia','changing category keeps the draft');
     await choose('青灰');
     await choose('应用并保存');
     assert.match(await footer.innerText(),/已保存/);
+    assert.doesNotMatch(await footer.innerText(),/尚未保存/);
     await choose('阅读');
     const picker=page.getByLabel('选项文字对齐',{exact:true});await picker.click();assert.equal(await picker.evaluate(n=>n.matches(':open')),true);
     await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('[aria-label="选项文字对齐"]')?.matches(':open'),null,{timeout:2000});
@@ -115,4 +115,4 @@ const root=path.resolve(__dirname,'..');
   await cases.withCaseScope('select',()=>selects.verifyOwnedSelect(browser));
   console.log('PASS built player startup: missing any without global polyfill, owner/scene cancellation, saved opt-out, late Host, visible/dismissible diagnosis and cleanup; controlled fixture only');
  }finally{await browser.close();await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()))}
-})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});

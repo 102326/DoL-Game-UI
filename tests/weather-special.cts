@@ -1,10 +1,8 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry","rendererContexts":["weather:2d"]}
 import assert = require('node:assert/strict');
 import fs = require('node:fs');
 import path = require('node:path');
 import playwright = require('playwright');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {headerWeather,readGameWeather} from '../framework/official-ui/weather';
 import type {Preferences} from '../src/theme/preferences';
 const {chromium}=playwright;
@@ -23,7 +21,9 @@ declare const must:<T>(value:T|null|undefined)=>T;
 (async()=>{
  const {createServer}=await import('vite'),vue=(await import('@vitejs/plugin-vue')).default;
  // The CSS-only peer stays offscreen so its own changing sky cannot alter the settings backdrop.
- const server=await createServer({configFile:false,plugins:[vue(),{name:'special-weather',configureServer(s){s.middlewares.use('/__special_weather__',(_q,r)=>{r.setHeader('Content-Type','text/html; charset=utf-8');r.end('<!doctype html><html data-stone-free><body><button id="native">Original action</button><div id="peer" style="position:fixed;left:-2000px;top:30px;width:700px;height:500px"><header>Native window</header></div><script type="module">import {startTheme} from "/src/theme/controller.ts";import {headerWeather,readGameWeather} from "/framework/official-ui/weather.ts";window.readWeather=readGameWeather;window.sample={name:"clear",precipitation:"none",dayState:"night",bloodMoon:false,temperature:20,Temperature:{isExtreme:()=>false}};window.Weather=sample;window.SugarCube={State:{variables:{location:"home"}}};startTheme();window.theme=DoLMidnightTheme;window.owner=headerWeather();window.bind=()=>{const header=document.querySelector(".dmt-settings-header");owner.set("settings",header,header?.closest(".dmt-settings-shell"));owner.set("peer",document.querySelector("#peer header"),document.querySelector("#peer"));owner.refresh()};</script></body></html>')})}}],server:{host:'127.0.0.1',port:0},logLevel:'error'});
+ const server=await createServer({configFile:false,
+    optimizeDeps: { entries: ['framework/official-ui/weather.ts', 'src/theme/controller.ts'] },
+    plugins:[vue(),{name:'special-weather',configureServer(s){s.middlewares.use('/__special_weather__',(_q,r)=>{r.setHeader('Content-Type','text/html; charset=utf-8');r.end('<!doctype html><html data-stone-free><body><button id="native">Original action</button><div id="peer" style="position:fixed;left:-2000px;top:30px;width:700px;height:500px"><header>Native window</header></div><script type="module">import {startTheme} from "/src/theme/controller.ts";import {headerWeather,readGameWeather} from "/framework/official-ui/weather.ts";window.readWeather=readGameWeather;window.sample={name:"clear",precipitation:"none",dayState:"night",bloodMoon:false,temperature:20,Temperature:{isExtreme:()=>false}};window.Weather=sample;window.SugarCube={State:{variables:{location:"home"}}};startTheme();window.theme=DoLMidnightTheme;window.owner=headerWeather();window.bind=()=>{const header=document.querySelector(".dmt-settings-header");owner.set("settings",header,header?.closest(".dmt-settings-shell"));owner.set("peer",document.querySelector("#peer header"),document.querySelector("#peer"));owner.refresh()};</script></body></html>')})}}],server:{host:'127.0.0.1',port:0,watch:null},logLevel:'error'});
   const out=path.resolve('tests/artifacts/evolution/special-weather-'+Date.now());fs.mkdirSync(out,{recursive:true});let browser,context;const states=[],errors:string[]=[];
  try{
   await server.listen();browser=await chromium.launch(browserOptions);
@@ -46,9 +46,28 @@ declare const must:<T>(value:T|null|undefined)=>T;
    await page.evaluate(()=>{skyCanvases=[];originalCreateElement=document.createElement;document.createElement=new Proxy(originalCreateElement,{apply(target,thisArg,args){const node:unknown=Reflect.apply(target,thisArg,args);if(!(node instanceof HTMLElement))throw Error('Unexpected created element');if(args[0]==='canvas'){if(!(node instanceof HTMLCanvasElement))throw Error('Expected canvas');skyCanvases.push(node)}return node}})});
   const waitProtection=()=>page.waitForFunction(()=>{const sample=must(document.querySelector('.dmt-reading-sample')).getBoundingClientRect(),canvas=must(document.querySelector('.sf-weather-canvas')).getBoundingClientRect(),s=must(must(owner.snapshot().surfaces.find(s=>s.id==='settings')).state);return s.protected.some(p=>Math.abs(p.x-(sample.x-canvas.x))<1&&Math.abs(p.y-(sample.y-canvas.y))<1&&Math.abs(p.width-sample.width)<1&&Math.abs(p.height-sample.height)<1)});
   await page.locator('.dmt-reading-sample').scrollIntoViewIfNeeded();await waitProtection();
-  // Compare every actual paragraph; the card's fractional rounded corner changes one RGB level when composited.
-  const paragraphPixels=async()=>{const paragraphs=page.locator('.dmt-reading-demo p');assert.equal(await paragraphs.count(),2,'both reading sample paragraphs are protected');return Promise.all([0,1].map(i=>paragraphs.nth(i).screenshot()))};
-  const reading=await paragraphPixels(),close=await page.locator('.dmt-close').screenshot(),plain=await page.locator('.sf-weather-canvas').screenshot();
+  // Inspect the weather layer itself. The compositor can round a glyph edge
+  // by one channel level even with no weather ink over the paragraph.
+  const readingState=(fullSky:boolean)=>page.evaluate(fullSky=>{
+   const canvas=must(document.querySelector<HTMLCanvasElement>('.sf-weather-canvas'));
+   const ctx=must(canvas.getContext('2d')), bounds=canvas.getBoundingClientRect();
+   const sx=canvas.width/bounds.width, sy=canvas.height/bounds.height;
+   return [...document.querySelectorAll<HTMLElement>('.dmt-reading-demo p')].map(p=>{
+    const rect=p.getBoundingClientRect(), style=getComputedStyle(p);
+    const x=Math.floor((rect.x-bounds.x)*sx), y=Math.floor((rect.y-bounds.y)*sy);
+    const w=Math.ceil((rect.right-bounds.x)*sx)-x, h=Math.ceil((rect.bottom-bounds.y)*sy)-y;
+    if(!(w>0 && h>0 && rect.top>=0 && rect.bottom<=innerHeight))throw Error('Missing visible paragraph');
+    // The dry canvas stops at the header. Each active sky must actually cover the text area.
+    if(fullSky && !(x>=0&&y>=0&&x+w<=canvas.width&&y+h<=canvas.height))throw Error('Missing full sky over paragraph');
+    const pixels=ctx.getImageData(x,y,w,h).data;
+    let ink=0;
+    for(let i=3;i<pixels.length;i+=4)if(pixels[i])ink++;
+    return {rect:rect.toJSON(),ink,text:p.innerText,color:style.color,font:style.font,opacity:style.opacity,visibility:style.visibility};
+   });
+  },fullSky);
+  const reading=await readingState(false),close=await page.locator('.dmt-close').screenshot(),plain=await page.locator('.sf-weather-canvas').screenshot();
+  assert.equal(reading.length,2,'both reading sample paragraphs are protected');
+  assert.ok(reading.every(p=>p.text && p.ink===0 && p.visibility==='visible' && p.opacity==='1'));
   for(const special of ['blood-moon','tentacle','heat','cold']){
    await page.evaluate(special=>{sample.bloodMoon=special==='blood-moon';SugarCube.State.variables.location=special==='tentacle'?'tentworld':'home';sample.temperature=special==='heat'?35:special==='cold'?-20:20;sample.Temperature.isExtreme=()=>special==='heat'||special==='cold';owner.refresh()},special);
     await page.waitForFunction(special=>must(must(owner.snapshot().surfaces.find(s=>s.id==='settings')).state).target.special===special&&must(must(owner.snapshot().surfaces.find(s=>s.id==='settings')).state).specialAmount===1,special);
@@ -58,7 +77,10 @@ declare const must:<T>(value:T|null|undefined)=>T;
     assert.notEqual(scroll.now,scroll.old,'active weather test exercises real scrolling');
     await waitProtection();await page.locator('.dmt-workspace').evaluate((n,old)=>n.scrollTop=old,scroll.old);await waitProtection();
    }
-   const readingNow=await paragraphPixels();for(let i=0;i<reading.length;i++){if(!readingNow[i]!.equals(reading[i]!)){fs.writeFileSync(path.join(out,'reading-before-'+i+'.png'),reading[i]!);fs.writeFileSync(path.join(out,'reading-after-'+i+'.png'),readingNow[i]!);fs.writeFileSync(path.join(out,'failure-state.json'),JSON.stringify(await snap(),null,2));await page.screenshot({path:path.join(out,'failure.png')})}assert.ok(readingNow[i]!.equals(reading[i]!),special+' preserves reading paragraph '+i+' pixels')}assert.ok((await page.locator('.dmt-close').screenshot()).equals(close),special+' preserves close pixels');
+   const readingNow=await readingState(true);
+   try{assert.deepEqual(readingNow,reading,special+' keeps the paragraphs unchanged with zero weather pixels')}
+   catch(error){fs.writeFileSync(path.join(out,'failure-state.json'),JSON.stringify(await snap(),null,2));await page.screenshot({path:path.join(out,'failure.png')});throw error}
+   assert.ok((await page.locator('.dmt-close').screenshot()).equals(close),special+' preserves close pixels');
    const canvas=await page.locator('.sf-weather-canvas').screenshot();assert.ok(!canvas.equals(plain),special+' paints a real atmosphere');fs.writeFileSync(path.join(out,special+'.png'),await page.locator('.dmt-settings-shell').screenshot());
    assert.equal(await page.locator('#peer .kw-weather-atmosphere').evaluate(n=>getComputedStyle(n).display),'block');assert.equal(await page.locator('#peer .kw-weather-atmosphere').evaluate(n=>getComputedStyle(n).pointerEvents),'none');
    const s=await snap();assert.equal(s.activeFrames,0);assert.equal(s.protectedOverlap,0);assert.equal(s.specialSkyModels.length,special==='blood-moon'?1:2,'Accepted models are created once and reused');states.push({special,target:s.target,specialAmount:s.specialAmount,activeFrames:s.activeFrames,models:s.specialSkyModels});
@@ -83,4 +105,4 @@ declare const must:<T>(value:T|null|undefined)=>T;
   fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({states,mapping,errors,platform:process.platform,browser:browser.version(),scope:'Controlled native getters, real settings and weather owner; not naturally reached in-game special events'},null,2));
   console.log('PASS special weather: native blood moon, tentworld, extreme temperature, rain/snow coexistence, protected pixels, input, narrow screen, motion off and teardown');console.log(out);
  }finally{await context?.close();await browser?.close();await server.close()}
-})().catch(error=>{receipt.terminalFailure(error);process.exitCode=1});
+})().catch(error=>{console.error(error);process.exitCode=1});

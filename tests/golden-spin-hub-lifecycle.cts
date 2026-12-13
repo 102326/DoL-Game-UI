@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["research"],"classification":"contract","granularity":"named","caseSource":"check"}
 import cases = require('../scripts/ci-cases.cjs');
 const {runCase}=cases;
 // Controlled lifecycle probes for the real MotionHub fixture; no game/save access.
@@ -9,7 +8,6 @@ import cp = require('node:child_process');
 import crypto = require('node:crypto');
 import playwright = require('playwright');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {sphereHub} from '../src/ui/golden-spin/hub-motion';
 const {chromium}=playwright;
 type HubState=ReturnType<ReturnType<typeof sphereHub>['inspect']>;
@@ -35,4 +33,4 @@ function must<T>(value:T|null|undefined):T{if(value===null||value===undefined)th
  });
  const files=['src/ui/golden-spin/hub-motion.ts','src/ui/golden-spin/sphere.ts','src/ui/golden-spin/hub.css','prototypes/golden-spin-b/hub-motion.ts','prototypes/golden-spin-b/sphere.ts','framework/motion-hub/MotionHub.vue','tests/golden-spin-hub-lifecycle.cjs'];const identity={head:cp.execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),baseline:baseline?revision:null,workingTree:!baseline,runtime:{node:process.version,platform:process.platform,chromium:browser.version()},hashes:Object.fromEntries(files.map(f=>[f,crypto.createHash('sha256').update(baseline&&frozen[path.basename(f)]?must(frozen[path.basename(f)]):fs.readFileSync(f)).digest('hex')]))};fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({identity,results},null,2));console.log('Evidence',out);assert.ok(results.every(r=>r.status==='PASS'),'lifecycle checks failed');
  }finally{await browser.close();await server.close()}
-})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});

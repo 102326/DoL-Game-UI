@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard","research"],"classification":"contract","granularity":"entry"}
 // Actual sourceMotion with controlled frame delivery; game-first-motion checks real scrolling.
 import assert = require('node:assert/strict');
 import fs = require('node:fs');
@@ -6,7 +5,6 @@ import esbuild = require('esbuild');
 import playwright = require('playwright');
 import child = require('node:child_process');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {sourceMotion} from '../src/ui/source-motion';
 declare const createSourceMotion:typeof sourceMotion;
 const {build}=esbuild,{chromium}=playwright;
@@ -53,4 +51,4 @@ const {build}=esbuild,{chromium}=playwright;
   assert.deepEqual(result.arrivals,['latest','peer','peer-again','other-node']);assert.deepEqual(result.final,{frames:0,observers:0,listeners:0});assert.deepEqual(errors,[]);
   console.log('PASS sourceMotion: cancelled and disposed deliveries stay dead, peer/node isolation, detached target, proxy/listener/observer/frame cleanup');
  }finally{await browser.close()}
-})().catch(error=>{receipt.terminalFailure(error);process.exitCode=1});
+})().catch(error=>{console.error(error);process.exitCode=1});

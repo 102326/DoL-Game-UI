@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard","research"],"classification":"contract","granularity":"checkpoint","caseSource":"caseCheckpoint"}
 import assert = require('node:assert/strict');
 import fs = require('node:fs');
 import path = require('node:path');

@@ -1,7 +1,6 @@
 import child = require('node:child_process');
 import crypto = require('node:crypto');
 const {execFileSync}=child;
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"checkpoint","caseSource":"checkpoint","evidence":"checkpoints"}
 import checkpoints = require('../scripts/ci-checkpoints.cjs');
 import fs = require('node:fs');
 import path = require('node:path');

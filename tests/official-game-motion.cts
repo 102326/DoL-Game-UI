@@ -1,10 +1,8 @@
-// @ci-contract {"profiles":["standard","research"],"classification":"contract","granularity":"entry"}
 import playwright = require('playwright');
 import assert = require('node:assert/strict');
 import fs = require('node:fs');
 import path = require('node:path');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {setMasterEnabled} from '../src/runtime/master';
 declare const startMotion:()=>()=>void;
 declare const registerTestSurface:typeof import('../src/ui/workspace-surface')['registerWorkspaceSurface'];
@@ -160,4 +158,4 @@ const {chromium}=playwright;
  await p.locator('#overlayTabs').getByRole('button',{name:'通用',exact:true}).click();assert.equal(await p.evaluate(()=>Reflect.get(window,'abandonedCalls')),1);assert.equal(await p.evaluate(()=>Reflect.get(window,'pendingObserverProbe').pages.size),0,'page-turn observers and deadlines are retired');
  await p.evaluate(()=>{stopMotion();const probe=Reflect.get(window,'pendingObserverProbe');for(const callback of probe.callbacks)callback();window.MutationObserver=probe.Native});assert.equal(await p.evaluate(()=>Reflect.get(window,'pendingObserverProbe').active.size),0,'pending and late page callbacks cannot retain or reacquire observers');assert.equal(await p.locator('.kw-window-stage,.kw-moving-focus,.kw-context-plane,[data-kw-native],[data-kw-entry],[data-kw-nav-control],.kw-native-orbit,.kw-heading-nav,.kw-heading-weather').count(),0);assert.deepEqual(errors,[]);
  console.log('PASS one native dispatch, reviewed Bedroom/sidebar ownership, 100ms window entry, 80ms context-only exit and immediate native close; no source flight, original hitbox, cheats/options native forms and known wrapped tab, interrupted close, master/reduced gates and teardown');
-}finally{await browser.close()}})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

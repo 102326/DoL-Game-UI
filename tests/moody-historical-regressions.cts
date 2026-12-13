@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard","research"],"classification":"contract","granularity":"entry"}
 // CI #78/#79 counterexamples use real production components in a controlled first-party fixture.
 import assert = require('node:assert/strict');
 import path = require('node:path');
@@ -27,10 +26,12 @@ function oldGeometry():Plugin{return{name:'moody-ci79-old-positioning',enforce:'
  }};}
 async function serverFor(mutant=false){
  const {createServer}=await import('vite'),vue=(await import('@vitejs/plugin-vue')).default,tailwind=(await import('@tailwindcss/vite')).default;
- const server=await createServer({root,configFile:false,plugins:[...(mutant?[oldGeometry()]:[]),vue(),tailwind(),{name:'moody-controlled-fixtures',configureServer(s){s.middlewares.use('/__moody__',(q,r)=>{
+ const server=await createServer({root,configFile:false,
+    optimizeDeps: { entries: ['framework/host.ts', 'src/combat/main.ts', 'src/theme/controller.ts'] },
+    plugins:[...(mutant?[oldGeometry()]:[]),vue(),tailwind(),{name:'moody-controlled-fixtures',configureServer(s){s.middlewares.use('/__moody__',(q,r)=>{
  const combat=q.url?.includes('combat')??false;r.setHeader('Content-Type','text/html');
  r.end('<!doctype html><html data-stone-free="lab" data-dol-midnight data-dgu-visualmotion><body>'+(combat?combatBody:'<button id="background">Original background action</button>')+'<script type="module">'+(combat?`import {createHost} from '/framework/host.ts';import {startCombat} from '/src/combat/main.ts';const host=createHost(window),owner=host.register('combat-ui');window.fixtureOwner=owner;window.DoLMidnightTheme={getPreferences:()=>({combatFocused:true})};startCombat({host,owner});window.fixtureReady=true;`:`import {startTheme} from '/src/theme/controller.ts';startTheme();window.theme=window.DoLMidnightTheme;window.fixtureReady=true;`)+'</script></body></html>');
- })}}],server:{host:'127.0.0.1',port:0},logLevel:'error'});
+ })}}],server:{host:'127.0.0.1',port:0,watch:null},logLevel:'error'});
  await server.listen();return server;
 }
 async function combatPage(browser:playwright.Browser,server:ViteDevServer,{missingCSS=false}={}){
@@ -89,4 +90,4 @@ async function combatPage(browser:playwright.Browser,server:ViteDevServer,{missi
   console.log('PASS Moody historical regressions: delayed completion accepted, cancelled final state, true residue rejected, healthy geometry, old positioning and missing production CSS rejected');
  }catch(error){try{if(page&&!page.isClosed()){const snapshot=kind==='settings'?await settingsSnapshot(page):await orbitSnapshot(page);await require('./moody-fixture-evidence.cjs').captureFailure(page,{kind,error,snapshot})}}catch{console.error('Moody fixture evidence unavailable; retaining original failure')}throw error}
  finally{await browser.close();await mutant?.close();await healthy?.close()}
-})().catch(error=>{require('../scripts/ci-process-receipt.cjs').terminalFailure(error);process.exitCode=1});
+})().catch(error=>{console.error(error);process.exitCode=1});

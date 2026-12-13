@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {digest as hash} from './contracts.ts';
+export const digest=(bytes:string|Buffer)=>crypto.createHash('sha256').update(bytes).digest('hex');
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 export function sourceIdentity(checkout = root) {
@@ -22,15 +22,6 @@ export function sourceIdentity(checkout = root) {
     tree: git('rev-parse', 'HEAD^{tree}').toString().trim(),
     dirty: Boolean(git('status', '--porcelain', '--untracked-files=normal').length),
     contentSha256: content.digest('hex'),
-    lockSha256: hash(fs.readFileSync(path.join(checkout, 'package-lock.json')))
+    lockSha256: digest(fs.readFileSync(path.join(checkout, 'package-lock.json')))
   };
-}
-
-export type SourceIdentity=ReturnType<typeof sourceIdentity>;
-
-// Structural source-less contexts are isolated gate fixtures; real identities always have a tree.
-export function observeSource(ctx:{root:string;identity:{source:unknown}}):unknown{
- const source=ctx.identity.source;
- if(!source||typeof source!=='object'||!('tree' in source)||!source.tree)return source;
- try{return sourceIdentity(ctx.root)}catch(error){return {error:'SourceUnavailable',message:String(error&&typeof error==='object'&&'message' in error?error.message:undefined).slice(0,200)}}
 }

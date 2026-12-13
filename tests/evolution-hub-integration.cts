@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"checkpoint","caseSource":"done","rendererContexts":["sphere:2d"]}
 import cases = require('../scripts/ci-cases.cjs');
 const {caseCheckpoint}=cases;
 // Actual startOfficialHub registration, original controls, no game or saves.
@@ -322,4 +321,4 @@ async function shortMenu(p:playwright.Page){
  await p.evaluate(()=>shortPeer.dispose());const cdp=await p.context().newCDPSession(p);await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:0,right:0,bottom:0,left:0}});await cdp.detach();await p.setViewportSize({width:1280,height:900});
 }
 module.exports={verifyHubIntegration};
-if(require.main===module)(async()=>{const browser=await require('playwright').chromium.launch(require('./browser-options.cjs'));try{await verifyHubIntegration(browser,{unsafeConstruction:process.argv.includes('--unsafe-construction'),oldGeometry:process.argv.includes('--old-geometry'),oldScroll:process.argv.includes('--old-scroll'),previewLayoutOnly:process.argv.includes('--preview-layout'),oldPreviewStyle:process.argv.includes('--old-preview-style'),layoutOnly:process.argv.includes('--layout-only')})}finally{await browser.close()}})().catch(e=>{require('../scripts/ci-process-receipt.cjs').terminalFailure(e);process.exitCode=1});
+if(require.main===module)(async()=>{const browser=await require('playwright').chromium.launch(require('./browser-options.cjs'));try{await verifyHubIntegration(browser,{unsafeConstruction:process.argv.includes('--unsafe-construction'),oldGeometry:process.argv.includes('--old-geometry'),oldScroll:process.argv.includes('--old-scroll'),previewLayoutOnly:process.argv.includes('--preview-layout'),oldPreviewStyle:process.argv.includes('--old-preview-style'),layoutOnly:process.argv.includes('--layout-only')})}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

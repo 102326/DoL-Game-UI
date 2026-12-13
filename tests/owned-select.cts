@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"checkpoint","caseSource":"caseCheckpoint"}
 import cases = require('../scripts/ci-cases.cjs');
 const {caseCheckpoint}=cases;
 // Actual built UI CSS on controlled owned/adapter markup; no platform-picker claim.

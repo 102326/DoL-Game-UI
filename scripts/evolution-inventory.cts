@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["research"],"classification":"contract","granularity":"entry"}
 // Lexical census is an audit aid, never a claim of semantic 100% ownership.
 import fs = require('node:fs');
 import path = require('node:path');

@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["research"],"classification":"contract","granularity":"entry"}
 // Controlled built review pages; no game, device or save input.
 import assert = require('node:assert/strict');
 import fs = require('node:fs');

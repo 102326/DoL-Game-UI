@@ -197,11 +197,19 @@ def observed_identity(reuse_build=False):
         run_id = receipt['runId']
         assert isinstance(run_id, str) and re.fullmatch(r'[a-zA-Z0-9_-]{1,100}', run_id), 'Invalid build run ID'
         os.environ['MOODY_EVIDENCE_ID'] = run_id
-    return json.loads(subprocess.check_output(['node', '-e', "process.stdout.write(JSON.stringify(require('./scripts/ci-evidence.cjs').context().identity))"], cwd=ROOT, text=True))
+    run_id = os.environ.get('MOODY_EVIDENCE_ID') or str(uuid.uuid4())
+    github_id = os.environ.get('GITHUB_RUN_ID')
+    if os.environ.get('GITHUB_ACTIONS') == 'true':
+        assert github_id and os.environ.get('GITHUB_RUN_ATTEMPT'), 'Missing Actions build identity'
+        run_id = f"{github_id}-{os.environ['GITHUB_RUN_ATTEMPT']}"
+    assert re.fullmatch(r'[a-zA-Z0-9_-]{1,100}', run_id), 'Invalid build run ID'
+    return {'projectId': json.loads((ROOT / 'project-identity.json').read_text(encoding='utf8'))['projectId'],
+            'source': observed_source(),
+            'run': {'id': run_id, 'githubRunId': github_id, 'attempt': os.environ.get('GITHUB_RUN_ATTEMPT', 'local')}}
 
 
 def observed_source():
-    return json.loads(subprocess.check_output(['node', '-e', "process.stdout.write(JSON.stringify(require('./scripts/ci-evidence.cjs').sourceIdentity()))"], cwd=ROOT, text=True))
+    return json.loads(subprocess.check_output(['node', '-e', "process.stdout.write(JSON.stringify(require('./scripts/ci/source.ts').sourceIdentity()))"], cwd=ROOT, text=True))
 
 
 def write_json(path, data, limit=262144):

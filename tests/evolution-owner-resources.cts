@@ -1,11 +1,9 @@
-// @ci-contract {"profiles":["standard","research"],"classification":"contract","granularity":"composed","includes":[{"prefix":"hub","source":"tests/evolution-hub-integration.cjs"},{"prefix":"placement","source":"tests/hub-placement-integration.cjs"}],"rendererContexts":["sphere:2d"]}
 // Real owners and components; controlled resources, no game variables or player saves.
 import assert = require('node:assert/strict');
 import fs = require('node:fs');
 import playwright = require('playwright');
 import cp = require('node:child_process');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import cases = require('../scripts/ci-cases.cjs');
 const {chromium}=playwright,{withCaseScope}=cases;
 type ResourceOwner={refresh?():void;destroy():void};
@@ -34,7 +32,9 @@ type Counterexample={kind:string;status:'REJECTED';assertion:string;checks?:unkn
  const baseline=process.argv.includes('--baseline'),revision='fbf026997c73ac35b22e3a697a13d74e0686a065',results: Array<{kind:string;mounted:Stats;queued:Stats;disposed:Stats;late:Stats;timerDetails:ReturnType<Probe['timerDetails']>}>=[],hubIntegration:{checks:unknown;counterexamples:Counterexample[]}={checks:[],counterexamples:[]};
  const old=baseline?cp.execFileSync('git',['show',revision+':src/wardrobe/main.ts'],{encoding:'utf8'}):null;
  const {createServer}=await import('vite'),vue=(await import('@vitejs/plugin-vue')).default;
- const server=await createServer({configFile:false,plugins:[...(baseline?[{name:'frozen-wardrobe-owner',enforce:'pre' as const,load(id:string){if(id.replaceAll('\\','/').endsWith('/src/wardrobe/main.ts'))return old}}]:[]),vue(),{name:'owner-fixture',resolveId(id){if(id==='/__owner_vue__.js')return '\0owner-vue'},load(id){if(id==='\0owner-vue')return "export {createApp} from 'vue'"},configureServer(s){s.middlewares.use('/__owners__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<!doctype html><html data-stone-free data-dgu-visualmotion><body><div id="ui-bar"><button id="original">Original</button><div id="overlayButtons"></div></div><div id="passages"></div><header id="weather-heading">Weather</header></body></html>')})}}],server:{host:'127.0.0.1',port:0},logLevel:'error'});
+ const server=await createServer({configFile:false,
+    optimizeDeps: { entries: ['framework/host.ts', 'src/theme/controller.ts', 'src/wardrobe/main.ts'] },
+    plugins:[...(baseline?[{name:'frozen-wardrobe-owner',enforce:'pre' as const,load(id:string){if(id.replaceAll('\\','/').endsWith('/src/wardrobe/main.ts'))return old}}]:[]),vue(),{name:'owner-fixture',resolveId(id){if(id==='/__owner_vue__.js')return '\0owner-vue'},load(id){if(id==='\0owner-vue')return "export {createApp} from 'vue'"},configureServer(s){s.middlewares.use('/__owners__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<!doctype html><html data-stone-free data-dgu-visualmotion><body><div id="ui-bar"><button id="original">Original</button><div id="overlayButtons"></div></div><div id="passages"></div><header id="weather-heading">Weather</header></body></html>')})}}],server:{host:'127.0.0.1',port:0,watch:null},logLevel:'error'});
  let browser:playwright.Browser|undefined;
  try{
   await server.listen();browser=await chromium.launch(browserOptions);const address=server.httpServer?.address();assert.ok(address&&typeof address!=='string');const port=address.port;
@@ -98,4 +98,4 @@ type Counterexample={kind:string;status:'REJECTED';assertion:string;checks?:unkn
   await assert.rejects(()=>verifyHubIntegration(activeBrowser,{oldStaticWake:true}),error=>rejectCounterexample(error,'static-glyph-metal-wake',/static visibility must not schedule a metal frame|static diamond must not run an idle drawing loop/));
   console.log('PASS H01 exact constructor, frozen-geometry, short-scroll, preview-style and static-wake counterexamples rejected');
  }finally{fs.mkdirSync('tests/artifacts/evolution',{recursive:true});fs.writeFileSync('tests/artifacts/evolution/owners'+(baseline?'-baseline':'')+'.json',JSON.stringify({baseline,revision,results,hubIntegration},null,2));await browser?.close();await server.close()}
-})().catch(error=>{receipt.terminalFailure(error);process.exitCode=1});
+})().catch(error=>{console.error(error);process.exitCode=1});

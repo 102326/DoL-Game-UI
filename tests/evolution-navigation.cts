@@ -1,17 +1,17 @@
-// @ci-contract {"profiles":["standard","research"],"classification":"contract","granularity":"entry"}
 // Controlled actual consumers + actual Host, not a full game/device acceptance.
 import assert = require('node:assert/strict');
 import fs = require('node:fs');
 import playwright = require('playwright');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {Host,Participant} from '../framework/contracts';
 type NavigationUi={refresh():void;setEnabled(value:boolean):void;getLifecycleCounts():{implementation:string;mountContract:string};destroy():void};
 declare const must:<T>(value:T|null)=>T;
 const {chromium}=playwright;
 (async()=>{
  const {createServer}=await import('vite'),vue=(await import('@vitejs/plugin-vue')).default;
- const server=await createServer({configFile:false,plugins:[vue(),{name:'evolution-navigation',configureServer(s){s.middlewares.use('/__evo_nav__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<!doctype html><html><body></body></html>')})}}],server:{host:'127.0.0.1',port:0},logLevel:'error'});
+ const server=await createServer({configFile:false,
+    optimizeDeps: { entries: ['framework/host.ts', 'src/characteristics/main.ts', 'src/social/main.ts'] },
+    plugins:[vue(),{name:'evolution-navigation',configureServer(s){s.middlewares.use('/__evo_nav__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<!doctype html><html><body></body></html>')})}}],server:{host:'127.0.0.1',port:0,watch:null},logLevel:'error'});
  let browser;const results=[];fs.mkdirSync('tests/artifacts/evolution',{recursive:true});
  try{await server.listen();const address=server.httpServer?.address();assert.ok(address&&typeof address!=='string');const port=address.port;browser=await chromium.launch(browserOptions);
  for(const kind of ['characteristics','social']){
@@ -57,4 +57,4 @@ const {chromium}=playwright;
   assert.equal(r.shared.implementation,'native-overlay-navigation/v1');assert.equal(r.shared.mountContract,'navigation-mount/v1');assert.equal(r.finalNodes,0);assert.deepEqual(errors,[]);console.log('PASS EVO-A1',kind);await page.close();
  }
  }finally{await browser?.close();await server.close()}
-})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});

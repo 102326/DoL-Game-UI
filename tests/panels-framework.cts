@@ -1,10 +1,8 @@
-// @ci-contract {"profiles":["standard","research"],"classification":"contract","granularity":"entry"}
 import playwright = require('playwright');
 import assert = require('node:assert/strict');
 import path = require('node:path');
 import cp = require('node:child_process');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {Host,Participant,MountContext,MountRequest} from '../framework/contracts';
 import type {PanelControls,PanelKind,StartPanels} from '../src/panels/types';
 declare const must:<T>(value:T|null)=>T;
@@ -13,7 +11,7 @@ const {chromium}=playwright;
 const baseline=process.argv.includes('--baseline'),baselineSource=baseline?cp.execFileSync('git',['show','ca0d606b775ae76f3bc1b321e5b62549afde62cf:src/panels/main.ts'],{encoding:'utf8'}):undefined;
 (async()=>{
  const [{createServer},{default:vue}]=await Promise.all([import('vite'),import('@vitejs/plugin-vue')]);
- const vite=await createServer({configFile:false,root:process.cwd(),plugins:[{name:'panels-lifecycle-baseline',enforce:'pre',load(id){if(baseline&&id===path.resolve('src/panels/main.ts'))return baselineSource}},vue(),{name:'panels-framework-test-page',configureServer(server){server.middlewares.use('/__panels_framework_test__',(_req,res)=>{res.setHeader('Content-Type','text/html');res.end('<!doctype html><html><body></body></html>')})}}],optimizeDeps:{noDiscovery:true,include:['vue']},server:{host:'127.0.0.1',port:0},logLevel:'error'});
+ const vite=await createServer({configFile:false,root:process.cwd(),plugins:[{name:'panels-lifecycle-baseline',enforce:'pre',load(id){if(baseline&&id===path.resolve('src/panels/main.ts'))return baselineSource}},vue(),{name:'panels-framework-test-page',configureServer(server){server.middlewares.use('/__panels_framework_test__',(_req,res)=>{res.setHeader('Content-Type','text/html');res.end('<!doctype html><html><body></body></html>')})}}],optimizeDeps:{noDiscovery:true,include:['vue']},server:{host:'127.0.0.1',port:0,watch:null},logLevel:'error'});
  const browser=await chromium.launch(browserOptions);
  try{await vite.listen();const page=await browser.newPage(),address=vite.httpServer?.address();assert.ok(address&&typeof address!=='string');await page.goto(`http://127.0.0.1:${address.port}/__panels_framework_test__`);await page.evaluate(()=>Object.assign(window,{must:<T,>(value:T|null)=>{if(!value)throw Error('Missing panels fixture');return value}}));
   const result=await page.evaluate(async()=>{
@@ -86,4 +84,4 @@ const baseline=process.argv.includes('--baseline'),baselineSource=baseline?cp.ex
   }
 
  }finally{await browser.close();await vite.close()}
-})().catch(error=>{receipt.terminalFailure(error);process.exitCode=1});
+})().catch(error=>{console.error(error);process.exitCode=1});

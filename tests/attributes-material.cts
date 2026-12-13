@@ -1,10 +1,8 @@
-// @ci-contract {"profiles":["standard","research"],"classification":"contract","granularity":"entry"}
 // Real characteristics owner, synthetic native overlay: no game assets or save data.
 import assert = require('node:assert/strict');
 import fs = require('node:fs');
 import playwright = require('playwright');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {Page} from 'playwright';
 
 declare const attributesPreview:{close():void;create():void;dispose():void;counts():{actions:number;disposed:boolean};theme:{setPreference(key:string,value:boolean|number):void}};
@@ -51,7 +49,9 @@ async function released(page:Page,label:string){
 }
 (async()=>{
  const {createServer}=await import('vite'),vue=(await import('@vitejs/plugin-vue')).default,tailwind=(await import('@tailwindcss/vite')).default;
- const server=await createServer({configFile:false,plugins:[vue(),tailwind()],define:{__STONE_FREE_CONSUMER__:true,__VUE_OPTIONS_API__:false,__VUE_PROD_DEVTOOLS__:false},server:{host:'127.0.0.1',port:0},logLevel:'error'});let browser:playwright.Browser|undefined;
+ const server=await createServer({configFile:false,
+    optimizeDeps: { entries: ['prototypes/evolution-integration/attributes-material.html'] },
+    plugins:[vue(),tailwind()],define:{__STONE_FREE_CONSUMER__:true,__VUE_OPTIONS_API__:false,__VUE_PROD_DEVTOOLS__:false},server:{host:'127.0.0.1',port:0,watch:null},logLevel:'error'});let browser:playwright.Browser|undefined;
  try{
   await server.listen();const address=server.httpServer?.address();assert.ok(address&&typeof address!=='string');browser=await playwright.chromium.launch(browserOptions);
   for(const width of [1280,390])for(const zoom of [1,1.25]){
@@ -117,4 +117,4 @@ async function released(page:Page,label:string){
   const baseline=await browser.newPage({viewport:{width:1280,height:900}});baseline.on('pageerror',error=>errors.push(error.message));await baseline.goto(`http://127.0.0.1:${address.port}/prototypes/evolution-integration/attributes-material.html?variant=baseline`);await baseline.locator('.dgc-navigation').waitFor();await baseline.waitForTimeout(300);const position=await baseline.locator('#customOverlay').boundingBox();await drag(baseline);await baseline.mouse.up();assert.deepEqual(await baseline.locator('#customOverlay').boundingBox(),position);assert.equal(await baseline.locator('[data-dgu-attributes-material]').count(),0);results.push('baseline keeps native window without new motion');await baseline.close();assert.deepEqual(errors,[]);
   fs.mkdirSync('tests/artifacts/evolution',{recursive:true});fs.writeFileSync('tests/artifacts/evolution/attributes-material.json',JSON.stringify({results,errors},null,2));console.log('PASS attributes material: '+results.join('; '));
  }finally{await browser?.close();await server.close()}
-})().catch(error=>{receipt.terminalFailure(error);process.exitCode=1});
+})().catch(error=>{console.error(error);process.exitCode=1});

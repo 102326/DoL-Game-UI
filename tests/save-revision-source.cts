@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"named","caseSource":"check"}
 import assert = require('node:assert/strict');
 import fs = require('node:fs');
 import path = require('node:path');
@@ -8,7 +7,6 @@ import esbuild = require('esbuild');
 import playwright = require('playwright');
 import browserOptions = require('./browser-options.cjs');
 import cases = require('../scripts/ci-cases.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 declare const SaveMetadataModule:typeof import('../src/saves/metadata');
 declare const SaveSourceModule:typeof import('../src/saves/source');
 
@@ -72,4 +70,4 @@ async function check(name:string,run:()=>Promise<void>){
   }
  }finally{await browser.close();const file=`tests/artifacts/save-revision-source-${baseline?'baseline':'current'}-${Date.now()}.json`;fs.writeFileSync(file,JSON.stringify({baseline,source:baseline?ref:child.execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),inputs,results,failures,scope:'Actual original metadata/source modules in browser DOM; controlled storage only, no SugarCube or real-save claim'},null,2));console.log('Evidence',file)}
  assert.equal(failures.length,0,'save revision joint failures');
-})().catch(error=>{receipt.terminalFailure(error);process.exitCode=1});
+})().catch(error=>{console.error(error);process.exitCode=1});

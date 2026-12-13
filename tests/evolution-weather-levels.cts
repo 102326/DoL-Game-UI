@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["research"],"classification":"contract","granularity":"entry"}
 // Controlled rain-level / snow research. Visual acceptance remains with the owner.
 import fs = require('node:fs');
 import path = require('node:path');
@@ -8,7 +7,6 @@ import cp = require('node:child_process');
 import crypto = require('node:crypto');
 import playwright = require('playwright');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {weatherSurface} from '../prototypes/evolution-weather/renderer';
 const {chromium}=playwright;
 type Snapshot=ReturnType<ReturnType<typeof weatherSurface>['snapshot']>;
@@ -63,4 +61,4 @@ const server=http.createServer((q,r)=>{const name=new URL(q.url??'/','http://loc
  const files=cp.execFileSync('git',['ls-files','--cached','--others','--exclude-standard','src/ui/weather','prototypes/evolution-weather','tests/evolution-weather-levels.cjs','tests/evolution-rain-model.test.cjs','vite.evolution-weather.config.ts'],{encoding:'utf8'}).trim().split('\n');
  fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({scope:'R6 controlled rain intensity and snow. Record retains 1x waiting and operations; smoke uses state predicates. Not owner visual acceptance or physical-device evidence.',baseline,record,runtime:{node:process.version,platform:process.platform,chromium:browser.version()},viewport:{width:1280,height:900,dpr:1},events,results,perf,errors,hashes:Object.fromEntries(files.map(f=>[f,crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex')]))},null,2));console.log('PASS',baseline?'C3 baseline':'C4 rain/snow',JSON.stringify(perf),'Evidence',out);
  }catch(e){try{await page?.screenshot({path:path.join(out,'failure.png')})}catch{}fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify({error:e instanceof Error?e.stack:String(e),events,results},null,2));throw e}finally{await context?.close();await browser?.close();await new Promise(r=>server.close(r))}
-})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});

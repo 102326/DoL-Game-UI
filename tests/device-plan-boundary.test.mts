@@ -1,20 +1,29 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"native"}
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import vm from 'node:vm';
-type API=typeof import('./device-case-plan.cjs');
-const code=fs.readFileSync(new URL('./device-case-plan.cjs',import.meta.url),'utf8');
-function load(value:unknown){
-  const target:{exports:Partial<API>}={exports:{}};
-  vm.runInNewContext(code,{module:target,exports:target.exports,require(name:string){assert.equal(name,'../scripts/expected.lock.json');return value}});
-  const ids=target.exports.expectedCaseIds;assert.ok(ids);
-  return ids;
+import plan from './device-profiles.cjs';
+
+for (const [depth, profileCount] of [['smoke', 8], ['standard', 48], ['deep', 62]] as const) {
+  test(depth + ' covers profiles, rotation, breakpoint scans and all negative controls', () => {
+    const ids = plan.declaredDeviceCases(depth);
+    assert.equal(new Set(ids).size, ids.length);
+    assert.deepEqual(['profile:', 'orientation:', 'scan:'].map(prefix =>
+      ids.filter(id => id.startsWith(prefix)).length), [profileCount, 2, plan.scanWidths(depth).length]);
+    assert.deepEqual(ids.filter(id => id.startsWith('orientation:')), [
+      'orientation:iphone-16e-portrait', 'orientation:galaxy-tab-s9-portrait',
+    ]);
+    assert.ok(ids.includes('scan:320') && ids.includes('scan:2560'));
+    assert.deepEqual(ids.slice(-4), [
+      'negative:overflow', 'negative:offscreen', 'negative:nan', 'negative:blockedClose',
+    ]);
+    ids.pop();
+    assert.equal(plan.declaredDeviceCases(depth).length, ids.length + 1);
+  });
 }
-test('device plans retain exact string IDs, copy outputs and reject malformed lock projections',()=>{
-  const value={devicePlans:{standard:['a','b'],deep:['c']}};
-  const ids=load(value),copy=ids();assert.deepEqual([...copy],['a','b']);copy.push('changed');assert.deepEqual(value.devicePlans.standard,['a','b']);
-  assert.deepEqual([...ids('deep')],['c']);assert.throws(()=>ids('unknown'),/Unknown device depth/);
-  for(const invalid of [null,{}, {devicePlans:null}, {devicePlans:[]}])assert.throws(()=>load(invalid),/device plans/);
-  for(const invalid of [{devicePlans:{standard:null}}, {devicePlans:{standard:[1]}}])assert.throws(()=>load(invalid)(),/Invalid device case IDs/);
+test('smoke is a subset of the full layout suite', () => {
+  const standard = new Set(plan.declaredDeviceCases('standard'));
+  assert.deepEqual(plan.scanWidths('smoke'), [320, 699, 700, 899, 900, 2560]);
+  for (const id of plan.declaredDeviceCases('smoke')) assert.ok(standard.has(id), id);
+});
+test('unknown device depth cannot fall back to the standard set', () => {
+  assert.throws(() => plan.declaredDeviceCases('unknown'), /Expected smoke, standard or deep device depth/);
 });

@@ -1,13 +1,13 @@
-# Soft & Wet 4.x — 开发与测试
+# Soft & Wet 开发与测试
 
-当前正式UI4.1.0，4.2为独立研究。先读[HANDOFF](HANDOFF.md)和[4.x入口](README.md)，核对分支/HEAD、工作区、远端、实际Node/浏览器及锁定依赖。Node>=26.12.1 <27、Python3.10+；新设备用npm ci，不将旧设备结果算成本机通过。
+先读[交接](HANDOFF.md)和[文档入口](README.md)，核对分支及本地改动。使用 Node 26（最低 26.12.1）和 Python 3.10+，新环境运行 `npm ci`。
 
 ## 现役命令
 
 - `npm run build`：类型/字段合同、Vite主运行代码和early入口；内部保留构建入口不代表重新发行旧代产品。
 - `npm run ci:check`、`npm run ci:unit`：当前类型/源码/协议/负例合同。
-- `npm run ci:build`、`npm run ci:packages`：当前Framework及九个玩家包、ZIP/版本/依赖/双构建证据。`npm run package`复用当前玩家包生产器。UI版本来自package.json，Host与兼容包按独立版本生成。
-- `npm run ci:browser`与`node scripts/test-ci.cjs research`：现役标准/研究入口，完整集合及证据身份按[CI合同](CI.md)；不自行用子集参数替代门禁。
+- `npm run ci:build`、`npm run ci:packages`：Host、UI 与适配包（含历史回归样本）、ZIP/版本/依赖/双构建证据。`npm run package`复用当前玩家包生产器。UI版本来自package.json，Host与兼容包按独立版本生成。
+- 日常 PR 跑 `npm run ci:smoke`。需要全量浏览器检查或原型对照时，分别运行 `npm run ci:browser` 和 `npm run ci:research`。前置构建和使用说明见[CI](CI.md)。
 - `npm run tooling:check`、`npm run framework:check`、`npm run lab:check`：分别用于相应工具/Host/组件改动。CTS/MTS先经tooling:build生成忽略的CJS/MJS。
 
 4.2隔离原型入口与定向检查见[研究README](../prototypes/evolution42/README.md)，当前候选已被否决，留作历史复现。原型本机检查不自动进入现workflow，不能以旧远端成功签字。

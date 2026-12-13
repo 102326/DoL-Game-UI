@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"checkpoint","caseSource":"done","rendererContexts":["weather:2d"]}
 import cases = require('../scripts/ci-cases.cjs');
 const {caseCheckpoint}=cases;
 // Actual settings controller and weather owner, first-party content only.
@@ -28,7 +27,9 @@ async function verifyWeatherIntegration(browser:playwright.Browser,{baseline=fal
  const mutant=environment?.replace("parent.setAttribute(attribute, '');",'').replace('try { layer = mount(kind); }',"try { layer = mount(kind); parent.setAttribute(attribute, ''); }")??null;
  if(lateHost&&(!environment?.includes("parent.setAttribute(attribute, '');")||!environment.includes('try { layer = mount(kind); }')||mutant===environment))throw Error('Late-host injection boundary changed');
  const {createServer}=await import('vite'),vue=(await import('@vitejs/plugin-vue')).default;
- const server=await createServer({configFile:false,plugins:[vue(),{name:'weather-integration',enforce:'pre',load(id){const normalized=id.replaceAll('\\','/');if(legacySnow&&normalized.endsWith('/'+settingsFile))return legacySettings;if(baseline&&normalized.endsWith('/'+file))return old;if(lateHost&&normalized.endsWith('/'+environmentFile))return mutant},configureServer(s){s.middlewares.use('/__weather_integration__',(_q,r)=>{r.setHeader('Content-Type','text/html; charset=utf-8');r.end(`<!doctype html><html data-stone-free><body><button id="native">Original action</button><script type="module">(${setupFixture.toString()})()</script></body></html>`)})}}],server:{host:'127.0.0.1',port:0},logLevel:'error'});
+ const server=await createServer({configFile:false,
+    optimizeDeps: { entries: ['framework/official-ui/weather.ts', 'src/theme/controller.ts'] },
+    plugins:[vue(),{name:'weather-integration',enforce:'pre',load(id){const normalized=id.replaceAll('\\','/');if(legacySnow&&normalized.endsWith('/'+settingsFile))return legacySettings;if(baseline&&normalized.endsWith('/'+file))return old;if(lateHost&&normalized.endsWith('/'+environmentFile))return mutant},configureServer(s){s.middlewares.use('/__weather_integration__',(_q,r)=>{r.setHeader('Content-Type','text/html; charset=utf-8');r.end(`<!doctype html><html data-stone-free><body><button id="native">Original action</button><script type="module">(${setupFixture.toString()})()</script></body></html>`)})}}],server:{host:'127.0.0.1',port:0,watch:null},logLevel:'error'});
  const out=path.resolve('tests/artifacts/evolution/weather-integration-'+Date.now()),checks:Array<{name:string;status:'PASS'|'FAIL';detail?:unknown;error?:string}>=[],errors:string[]=[];fs.mkdirSync(out,{recursive:true});let page:playwright.Page|undefined,step='W01 registration';
  const snap=()=>must(page).evaluate(()=>weatherState()),done=(name:string,detail?:unknown)=>{caseCheckpoint(name);checks.push({name,status:'PASS',detail});console.log('PASS W01',name)};
  try{await server.listen();page=await browser.newPage({viewport:{width:1280,height:900}});page.on('pageerror',e=>errors.push(e.message));const address=must(server.httpServer?.address());if(typeof address==='string')throw Error('Missing weather TCP address');// Observe the first context acquisition without changing rendering. A later resize can
@@ -85,4 +86,4 @@ async function verifyWeatherIntegration(browser:playwright.Browser,{baseline=fal
  return checks;
 }
 module.exports={verifyWeatherIntegration};
-if(require.main===module)(async()=>{const browser=await require('playwright').chromium.launch(require('./browser-options.cjs'));try{await verifyWeatherIntegration(browser,{baseline:process.argv.includes('--baseline'),lateHost:process.argv.includes('--late-host'),legacySnow:process.argv.includes('--legacy-snow')})}finally{await browser.close()}})().catch(e=>{require('../scripts/ci-process-receipt.cjs').terminalFailure(e);process.exitCode=1});
+if(require.main===module)(async()=>{const browser=await require('playwright').chromium.launch(require('./browser-options.cjs'));try{await verifyWeatherIntegration(browser,{baseline:process.argv.includes('--baseline'),lateHost:process.argv.includes('--late-host'),legacySnow:process.argv.includes('--legacy-snow')})}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

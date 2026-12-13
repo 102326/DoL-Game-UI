@@ -89,7 +89,7 @@ const requestedTargets = [
 }));
 
 function depthMode(depth:string) {
-  if (!['standard', 'deep'].includes(depth)) throw Error('Expected standard or deep device depth');
+  if (!['smoke', 'standard', 'deep'].includes(depth)) throw Error('Expected smoke, standard or deep device depth');
   return depth;
 }
 function profileCase(profile:Profile, orientation:Orientation, overrides:CaseOverride = {}) {
@@ -148,6 +148,14 @@ function buildCases(depth = 'standard') {
     }
     for (const viewport of [size(800,600),size(1024,768)]) cases.push(profileCase(synthetic(`window-${viewport.width}x${viewport.height}`, 'Deep window boundary', 'desktop', 'windowed', viewport, 1), 'landscape'));
   }
+  if (depth === 'smoke') {
+    const ids = new Set([
+      'iphone-16e-portrait', 'minimum-320-portrait', 'safe-area-landscape',
+      'regression-390x320-landscape', 'galaxy-tab-s9-portrait', 'galaxy-tab-s9-landscape',
+      'window-1280-landscape', 'desktop-1440-layout-zoom-1.25',
+    ]);
+    return cases.filter(profile => ids.has(profile.id));
+  }
   return cases;
 }
 
@@ -166,6 +174,7 @@ function cssBreakpoints() {
 }
 function scanWidths(depth = 'standard') {
   depthMode(depth);
+  if (depth === 'smoke') return [320, 699, 700, 899, 900, 2560];
   const widths = new Set([320,2560]);
   for (let width=320;width<=2560;width+=depth==='deep'?16:64) widths.add(width);
   for (const breakpoint of cssBreakpoints()) for (const delta of [-1,0,1]) {

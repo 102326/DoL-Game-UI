@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"native"}
 import assert = require('node:assert/strict');
 import fs = require('node:fs');
 import os = require('node:os');

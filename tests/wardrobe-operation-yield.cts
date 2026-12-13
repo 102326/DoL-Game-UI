@@ -1,6 +1,4 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 import assert = require('node:assert/strict');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import playwright = require('playwright');
 import browserOptions = require('./browser-options.cjs');
 
@@ -8,7 +6,7 @@ declare let fixture: {variables:{wardrobeOption:string;wardrobe:{upper:unknown[]
 const {chromium}=playwright;
 (async()=>{
  const [{createServer},{default:vue}]=await Promise.all([import('vite'),import('@vitejs/plugin-vue')]);
- const server=await createServer({root:process.cwd(),configFile:false,plugins:[vue(),{name:'yield-fixture',configureServer(s){s.middlewares.use('/__yield__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<html><body></body></html>')})}}],optimizeDeps:{noDiscovery:true,include:['vue']},server:{host:'127.0.0.1',port:0},logLevel:'error'});
+ const server=await createServer({root:process.cwd(),configFile:false,plugins:[vue(),{name:'yield-fixture',configureServer(s){s.middlewares.use('/__yield__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<html><body></body></html>')})}}],optimizeDeps:{noDiscovery:true,include:['vue']},server:{host:'127.0.0.1',port:0,watch:null},logLevel:'error'});
  const browser=await chromium.launch(browserOptions);
  try{
   await server.listen();const address=server.httpServer?.address();assert.ok(address&&typeof address!=='string');
@@ -62,4 +60,4 @@ const {chromium}=playwright;
   assert.deepEqual(pageErrors,[],'no unhandled page errors');
   console.log('PASS wardrobe operation yield, final cleanup, passage change and native exception');
  }finally{await browser.close();await server.close()}
-})().catch(error=>{receipt.terminalFailure(error);process.exitCode=1});
+})().catch(error=>{console.error(error);process.exitCode=1});

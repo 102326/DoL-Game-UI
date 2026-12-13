@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["research"],"classification":"contract","granularity":"named","caseSource":"check"}
 import cases = require('../scripts/ci-cases.cjs');
 const {runCase}=cases;
 import assert = require('node:assert/strict');
@@ -6,7 +5,6 @@ import fs = require('node:fs');
 import path = require('node:path');
 import cp = require('node:child_process');
 import playwright = require('playwright');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {sphereHub} from '../src/ui/golden-spin/hub-motion';
 const {chromium}=playwright,{execFileSync}=cp;
 type HubState=ReturnType<ReturnType<typeof sphereHub>['inspect']>;
@@ -121,4 +119,4 @@ const baseline=process.argv.includes('--baseline'),revision='5a656c602cdf5d9bf56
   assert.deepEqual(evidence.errors,[]);fs.writeFileSync(path.join(out,'result.json'),JSON.stringify(evidence,null,2));console.log('Evidence',out);
  }catch(e){evidence.failure=e instanceof Error?e.stack:String(e);evidence.state=p?await p.evaluate(()=>typeof goldenSpinLab==='undefined'?null:goldenSpinLab.controller.inspect()).catch(()=>null):null;if(p)await p.screenshot({path:path.join(out,'failure.png')}).catch(()=>{});fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify(evidence,null,2));console.error('Evidence',out,'State',JSON.stringify(evidence.state));throw e}
  finally{await browser.close();await server.close()}
-})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});

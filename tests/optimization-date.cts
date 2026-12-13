@@ -1,9 +1,7 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 import assert = require('node:assert/strict');
 import esbuild = require('esbuild');
 import playwright = require('playwright');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 const {buildSync}=esbuild,{chromium}=playwright;
 declare const UiModule:typeof import('../src/runtime/ui');
 type Variables=Record<string,unknown>;
@@ -107,4 +105,4 @@ const bad='(1/1/NaN aN:aN undefined)',good='(2022/9/4 07:00 星期日)';
   assert.deepEqual(errors,[]);
   console.log('PASS optimization date: decoded active frame, valid upstream no-op, native nodes/events, invalid data, async fences, opt-out and destroy');
  }finally{await browser.close()}
-})().catch(error=>{receipt.terminalFailure(error);process.exitCode=1});
+})().catch(error=>{console.error(error);process.exitCode=1});

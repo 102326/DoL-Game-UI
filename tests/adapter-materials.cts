@@ -1,10 +1,8 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 import playwright = require('playwright');
 import assert = require('node:assert/strict');
 import path = require('node:path');
 import esbuild = require('esbuild');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {UiApi} from '../src/public/ui';
 declare const runtime:{api:UiApi;destroy():void};
 declare const original:HTMLElement,originalInput:HTMLInputElement,nativeParent:Node|null;
@@ -25,7 +23,9 @@ const cases=[
 ];
 (async()=>{
  const {createServer}=await import('vite'),vue=(await import('@vitejs/plugin-vue')).default;
- const server=await createServer({configFile:false,cacheDir:'node_modules/.vite-adapter-materials',plugins:[vue(),{name:'adapter-material-fixture',configureServer(s){s.middlewares.use('/__adapter_material__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<!doctype html><html data-stone-free data-dol-midnight data-dgu-visualGlass data-dgu-visualMotion><body></body></html>')})}}],server:{host:'127.0.0.1',port:0},logLevel:'error'});
+ const server=await createServer({configFile:false,
+    optimizeDeps: { entries: ['src/runtime/ui.ts'] },
+    cacheDir:'node_modules/.vite-adapter-materials',plugins:[vue(),{name:'adapter-material-fixture',configureServer(s){s.middlewares.use('/__adapter_material__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<!doctype html><html data-stone-free data-dol-midnight data-dgu-visualGlass data-dgu-visualMotion><body></body></html>')})}}],server:{host:'127.0.0.1',port:0,watch:null},logLevel:'error'});
  let browser;
  try{
   await server.listen();const address=server.httpServer?.address();assert.ok(address&&typeof address!=='string');const port=address.port;browser=await chromium.launch(browserOptions);
@@ -198,4 +198,4 @@ const cases=[
   await inline.locator('#native').click();assert.equal(await inline.evaluate(()=>calls),1);assert.equal(await inline.locator('#value').inputValue(),'untouched');
   await inline.evaluate(()=>{DoLMidnightTheme.setPreference('enabled',false);runtime.api.rescan()});await inline.waitForFunction(()=>!document.documentElement.hasAttribute('data-dol-midnight'));await inline.evaluate(()=>runtime.api.rescan());assert.equal(await inline.locator('[data-dgu-adapter]').count(),0);await inline.evaluate(()=>{DoLMidnightTheme.destroy();runtime.destroy()});await inline.close();console.log('PASS CE inline preferences, native single event, unchanged value and master-off fallback');
  }finally{await browser?.close();await server.close()}
-})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});

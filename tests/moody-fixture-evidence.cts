@@ -2,30 +2,31 @@
 import fs = require('node:fs');
 import path = require('node:path');
 import type {Page} from 'playwright';
-const {fixtureChecks,writeJson}:typeof import('../scripts/ci/records.ts')=require('../scripts/ci/records.ts');
-const {context}:typeof import('../scripts/ci/context.ts')=require('../scripts/ci/context.ts');
+const checks=['settings-ci.cjs','combat-focused.cjs','moody-historical-regressions.cjs','device-layouts.cjs'];
+function writeJson(file:string,data:unknown){
+ fs.mkdirSync(path.dirname(file),{recursive:true});
+ fs.writeFileSync(file,JSON.stringify(data,null,2)+'\n');
+}
 const root=path.resolve(__dirname,'..');
 const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
 type EvidencePage=Pick<Page,'viewportSize'|'screenshot'>&Partial<Pick<Page,'evaluate'>>;
 
-function evidenceDirectory():string|null {
-  const check = process.env.MOODY_CHECK_NAME, directory = process.env.MOODY_EVIDENCE_DIR;
-  if (!check||!fixtureChecks.includes(check) || !directory || !/^[a-zA-Z0-9_-]{1,100}$/.test(process.env.MOODY_EVIDENCE_ID || '')) return null;
-  const expected = path.join(root, 'tests/artifacts/ci', process.env.MOODY_EVIDENCE_ID||'', 'fixtures', check);
-  return path.resolve(directory) === expected ? directory : null;
+function evidenceDirectory(){
+ const check=process.env.SW_TEST_ENTRY;
+ return check && checks.includes(check)?path.join(root,'tests/artifacts/ci-failures',check):null;
 }
 
 function writeLayoutReport(report:Record<string,unknown>):boolean {
   const directory = evidenceDirectory();
-  if (!directory || process.env.MOODY_CHECK_NAME !== 'device-layouts.cjs') return false;
-  const data = { schema: 1, ...report, identity: context().identity };
+  if (!directory || process.env.SW_TEST_ENTRY !== 'device-layouts.cjs') return false;
+  const data = { schema: 1, ...report, commit:process.env.GITHUB_SHA };
   if (Buffer.byteLength(JSON.stringify(data, null, 2) + '\n') > 262144) throw Error('Layout report exceeds 256 KiB; coverage evidence cannot be dropped');
   writeJson(path.join(directory, 'layout-report.json'), data);
   return true;
 }
 
 async function captureFailure(page:EvidencePage|null, { kind, error, snapshot }:{kind:string;error:unknown;snapshot:unknown}):Promise<void> {
-  const check = process.env.MOODY_CHECK_NAME, directory = evidenceDirectory();
+  const check = process.env.SW_TEST_ENTRY, directory = evidenceDirectory();
   if (!directory || !['settings', 'combat', 'devices'].includes(kind)) return;
   try {
     const viewport = page?.viewportSize(),fields=record(snapshot)?snapshot:undefined,focus=record(fields?.focusRect)?fields.focusRect:undefined,profile=record(fields?.profile)?fields.profile:undefined;
@@ -38,9 +39,9 @@ async function captureFailure(page:EvidencePage|null, { kind, error, snapshot }:
     const device = kind === 'devices' ? { id: profile?.id, viewport: profile?.viewport, dpr: profile?.deviceScaleFactor, scenario: fields?.scenario } : undefined;
     const runtime = typeof page?.evaluate === 'function' ? await page.evaluate(() => ({ viewport: { width: innerWidth, height: innerHeight }, dpr: devicePixelRatio, visualViewport: visualViewport ? { width: visualViewport.width, height: visualViewport.height, scale: visualViewport.scale } : null })) : undefined;
     const detail=record(error)?error:undefined;
-    const data = { kind, check, device, runtime, identity: context().identity, screenshot: { viewport, clip, scale: 'css', cropped: Boolean(viewport && (viewport.width > 2048 || viewport.height > 1536)) }, assertion: { name: detail?.name, code: detail?.code, message: String(detail?.message || error).slice(0, 4000) }, snapshot };
+    const data = { kind, check, device, runtime, commit:process.env.GITHUB_SHA, screenshot: { viewport, clip, scale: 'css', cropped: Boolean(viewport && (viewport.width > 2048 || viewport.height > 1536)) }, assertion: { name: detail?.name, code: detail?.code, message: String(detail?.message || error).slice(0, 4000) }, snapshot };
     let json = JSON.stringify(data, null, 2) + '\n';
-    if (Buffer.byteLength(json) > 65536) json = JSON.stringify({ kind, check, device, runtime, identity: data.identity, screenshot: data.screenshot, assertion: data.assertion, snapshotOmitted: '64 KiB limit' });
+    if (Buffer.byteLength(json) > 65536) json = JSON.stringify({ kind, check, device, runtime, commit:data.commit, screenshot: data.screenshot, assertion: data.assertion, snapshotOmitted: '64 KiB limit' });
     writeJson(path.join(directory, 'snapshot.json'), JSON.parse(json));
     if (!viewport||!clip||!page) return;
     const pixels = await page.screenshot({ type: 'jpeg', quality: 60, scale: 'css', clip, animations: 'disabled', timeout: 3000 });

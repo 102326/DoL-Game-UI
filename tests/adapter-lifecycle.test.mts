@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"native"}
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import vm from 'node:vm';

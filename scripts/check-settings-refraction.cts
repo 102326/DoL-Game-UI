@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["research"],"classification":"contract","granularity":"named","caseSource":"check"}
 import cases = require('./ci-cases.cjs');
 const {runCase}=cases;
 // Run against the actual static build. Evidence/recording stays first-party and local.
@@ -163,4 +162,4 @@ const waitPage=(page:playwright.Page,id:string)=>page.waitForFunction(id=>{const
   fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2)+'\n');console.log('RESULT',output);
  }catch(error){if(typeof page!=='undefined'&&!page.isClosed())await page.screenshot({path:path.join(output,'failure.png')}).catch(()=>{});fs.writeFileSync(path.join(output,'failure.json'),JSON.stringify({error:error instanceof Error?error.stack:String(error),checks,errors},null,2));throw error}
  finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
-})().catch(error=>{require('./ci-process-receipt.cjs').terminalFailure(error);process.exitCode=1});
+})().catch(error=>{console.error(error);process.exitCode=1});

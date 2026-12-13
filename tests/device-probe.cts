@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 // Controlled file-only smoke test; no physical-device acceptance claim.
 import assert = require('node:assert/strict');
 import fs = require('node:fs');
@@ -75,4 +74,4 @@ function payload(v:unknown):v is DeviceProbePayload{if(!object(v)||v.schemaVersi
   assert.equal(await page.evaluate(()=>__probeForbiddenReads),0);assert.deepEqual(errors,[]);
   console.log('PASS offline device probe: portrait/landscape observed metrics, UNKNOWN defaults, user-only physical confirmation, privacy, export/copy/clear; controlled Chromium fixture only');
  }finally{await browser.close()}
-})().catch(error=>{require('../scripts/ci-process-receipt.cjs').terminalFailure(error);process.exitCode=1});
+})().catch(error=>{console.error(error);process.exitCode=1});

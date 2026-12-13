@@ -1,6 +1,4 @@
-// @ci-contract {"profiles":["research"],"classification":"contract","granularity":"named","caseSource":"check","rendererContexts":["sphere:2d"]}
 import cases = require('../scripts/ci-cases.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {Page} from 'playwright';
 import type {createSphere} from '../src/ui/golden-spin/sphere.ts';
 const {runCase}=cases;
@@ -72,4 +70,4 @@ fs.mkdirSync(out,{recursive:true});
   assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({stage:'ball-only Prototype A',checks,errors,visualAcceptance:'pending',coverage:'controlled desktop Edge or CI Chromium; no game integration'},null,2));
  }catch(error){const state=p?await p.evaluate(()=>({state:typeof goldenSphereLab==='undefined'?undefined:goldenSphereLab.inspect(),visibility:document.visibilityState})).catch(()=>null):null;fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify({message:error instanceof Error?error.stack:String(error),checks,errors,state},null,2));console.error('failure state',state);throw error}
  finally{await browser.close();await server.close()}
-})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"native"}
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -12,7 +11,7 @@ test('Node 26 Only accepts the patch baseline and rejects other majors or prerel
 });
 test('native TS and MTS plus compiled CTS interoperate in an independent Node process',()=>{
   const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>!key.startsWith('MOODY_')&&!key.startsWith('NODE_TEST_')&&key!=='NODE_OPTIONS'));
-  const source="const a=require('node:assert/strict'),c=require('./scripts/ci-cases.cjs'),d=require('./scripts/ci/contracts.ts');a.equal(d.digest('x').length,64);c.runCase('interop',()=>42).then(v=>{a.equal(v,42);return import('./scripts/check-node.mts')}).then(m=>{a.equal(m.supportsNode(process.versions.node),true);console.log('PASS TS/MTS/CTS')}).catch(e=>{console.error(e);process.exitCode=1})";
+  const source="const a=require('node:assert/strict'),c=require('./scripts/ci-cases.cjs'),d=require('./scripts/ci/source.ts');a.equal(d.digest('x').length,64);c.runCase('interop',()=>42).then(v=>{a.equal(v,42);return import('./scripts/check-node.mts')}).then(m=>{a.equal(m.supportsNode(process.versions.node),true);console.log('PASS TS/MTS/CTS')}).catch(e=>{console.error(e);process.exitCode=1})";
   const result=spawnSync(process.execPath,['-e',source],{encoding:'utf8',env,timeout:10000});
   assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/PASS TS\/MTS\/CTS/);
 });

@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard"],"classification":"contract","granularity":"entry"}
 import path = require('node:path');
 import vm = require('node:vm');
 import assert = require('node:assert/strict');

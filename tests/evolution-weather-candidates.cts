@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["research"],"classification":"contract","granularity":"entry"}
 // Deterministic evidence, not a visual quality judge. Same operation/viewport/time plan for V1/A/B.
 import fs = require('node:fs');
 import path = require('node:path');
@@ -8,7 +7,6 @@ import cp = require('node:child_process');
 import crypto = require('node:crypto');
 import playwright = require('playwright');
 import browserOptions = require('./browser-options.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {weatherSurface as candidateSurface} from '../prototypes/evolution-weather/renderer';
 import type {weatherSurface as v1Surface} from '../prototypes/evolution-weather/v1-renderer';
 const {chromium}=playwright;
@@ -19,6 +17,29 @@ function materialSnapshot(value:StudySnapshot){if(!('protectedOverlap' in value)
 declare const weatherStudy:{snapshot():StudySnapshot|undefined;set(kind:string):void;close():void;reopen():void};
 declare const optics:ReturnType<typeof candidateSurface>;
 declare let reviewFrames:number[];declare let reviewPaint:number[];declare let reviewRaf:number;
+// Read both samples from the actual captured viewport. A second locator screenshot
+// can scroll the page, capture a later frame or use a different PNG encoding.
+async function readingSample(page: playwright.Page, file: string) {
+ const box = await page.locator('.dmt-reading-sample').boundingBox();
+ assert.ok(box && box.width > 0 && box.height > 0, 'reading sample must be visible');
+ const png = fs.readFileSync(file).toString('base64');
+ const hash = await page.evaluate(async ({png,box}) => {
+  const image = new Image();
+  image.src = 'data:image/png;base64,' + png;
+  await image.decode();
+  if (image.width !== innerWidth || image.height !== innerHeight) throw Error('Expected 1:1 viewport capture');
+  const x = Math.floor(box.x), y = Math.floor(box.y);
+  const w = Math.ceil(box.x + box.width) - x, h = Math.ceil(box.y + box.height) - y;
+  if (x < 0 || y < 0 || x+w > image.width || y+h > image.height) throw Error('Reading sample clipped');
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  ctx.drawImage(image, -x, -y);
+  const pixels = ctx.getImageData(0,0,w,h).data;
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',pixels)));
+ }, {png,box});
+ return {box, sha256: Buffer.from(hash).toString('hex')};
+}
 const dist=path.resolve('tests/artifacts/evolution/weather-dist'),out=path.resolve('tests/artifacts/evolution/weather-r2-'+Date.now());fs.mkdirSync(out,{recursive:true});
 const server=http.createServer((q,r)=>{const url=new URL(q.url??'/','http://local'),file=path.resolve(dist,'.'+(url.pathname==='/'?'/index.html':url.pathname));if(!file.startsWith(dist+path.sep)||!fs.existsSync(file)){r.writeHead(404);return r.end()}r.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');fs.createReadStream(file).pipe(r)});
 (async()=>{let browser,context,page:playwright.Page|undefined;const results:Array<Record<string,unknown>>=[];try{
@@ -30,11 +51,11 @@ const server=http.createServer((q,r)=>{const url=new URL(q.url??'/','http://loca
   const at=async(ms:number,name:string,action:()=>Promise<unknown>)=>{await p.waitForTimeout(Math.max(0,start+ms*scale-Date.now()));await action();events.push({plannedMs:ms*scale,actualMs:Date.now()-start,name})};
   await p.evaluate(()=>{Object.assign(window,{reviewFrames:[] as number[],reviewPaint:[] as number[]});let last=performance.now();function tick(t:number){reviewFrames.push(t-last);last=t;const s=weatherStudy.snapshot();if(s&&'paintMs' in s&&typeof s.paintMs==='number')reviewPaint.push(s.paintMs);reviewRaf=requestAnimationFrame(tick)}reviewRaf=requestAnimationFrame(tick)});
   await at(1500,'clear / still',()=>p.screenshot({path:path.join(out,candidate+'-clear.png')}));
-  const protectedBefore=await p.locator('.dmt-reading-sample').screenshot();
+  const protectedBefore=await readingSample(p,path.join(out,candidate+'-clear.png'));
   await at(2000,'rain',()=>p.getByRole('button',{name:'W2 晴转雨',exact:true}).click());
   await p.waitForFunction(()=>(weatherStudy.snapshot()?.wet??0)>.55);
   await at(14000,'steady rain and attachment',()=>p.screenshot({path:path.join(out,candidate+'-rain.png')}));
-  const protectedAfter=await p.locator('.dmt-reading-sample').screenshot();if(candidate!=='v1')assert.deepEqual(protectedAfter,protectedBefore,'native rendered reading sample unchanged by weather material');
+  const protectedAfter=await readingSample(p,path.join(out,candidate+'-rain.png'));if(candidate!=='v1')assert.deepEqual(protectedAfter,protectedBefore,'native rendered reading sample unchanged by weather material');
   const rain=await p.evaluate(()=>must(weatherStudy.snapshot()));assert.equal(rain.target.kind,'rain');if(candidate!=='v1'){const material=materialSnapshot(rain);assert.equal(material.protectedOverlap,0);assert.ok(material.activeDrops>0);if(record)assert.ok(material.moving>0,'visible attached-to-flowing bead required in original-speed review');assert.equal(material.backdropSupported,true)}
   await at(17000,'real category material',()=>p.getByRole('button',{name:'材质',exact:true}).click());
   await p.waitForFunction(()=>!must(document.querySelector('dialog')).hasAttribute('data-workspace-transition'));
@@ -59,4 +80,4 @@ const server=http.createServer((q,r)=>{const url=new URL(q.url??'/','http://loca
  const files=cp.execFileSync('git',['ls-files','--cached','--others','--exclude-standard','src/ui/weather','prototypes/evolution-weather','tests/evolution-weather-candidates.cjs','vite.evolution-weather.config.ts'],{encoding:'utf8'}).trim().split('\n');
  fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({scope:'Controlled actual settings with identical candidate operation plan; visual quality explicitly awaits owner. Record runs use original timing; CI smoke uses quarter timeline (not original-speed media).',record,nativeBackdropPixelCheck:'PASS: same paused surface and ordinary CSS DOM background, only backdrop-filter toggled; pixels changed. This proves filtering, not physical refraction.',timelineScale:scale,runtime:{node:process.version,platform:process.platform,chromium:browser.version()},results,hashes:Object.fromEntries(files.map(f=>[f,crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex')]))},null,2));console.log('Evidence',out);
  }catch(e){try{await page?.screenshot({path:path.join(out,'failure.png')})}catch{}fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify({error:e instanceof Error?e.stack:String(e),results},null,2));throw e}finally{await context?.close();await browser?.close();await new Promise(resolve=>server.close(resolve))}
-})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});

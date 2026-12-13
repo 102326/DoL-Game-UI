@@ -216,7 +216,7 @@ function inspectRuntime(){try{(window as Window & {DoLGameUI?:{ui?:Pick<UiApi,'o
   <section class="dmt-setting-card"><h3>兼容回退</h3><p>关闭 Soft &amp; Wet 后返回原版界面；重新启用会恢复保留的页面与显示选择。游戏进度与模组配置不受影响。</p><div class="dmt-recovery cu:flex cu:flex-wrap cu:gap-2"><GameButton @click="onRecovery(false)">回退原版界面</GameButton><GameButton @click="onRecovery(true)">启用新版界面</GameButton></div></section>
   <details class="dmt-setting-card dmt-debug cu:md:col-span-2"><summary><strong>问题诊断</strong><span>仅排查问题时使用</span></summary><GameButton :disabled="!state.preferences.enabled" @click="inspectRuntime">Runtime Inspector</GameButton><p>只读查看能力、Adapter 和降级原因；可复制诊断。需要启用 Soft &amp; Wet。</p></details>
  </div>
- <footer class="dmt-settings-footer"><p role="status">{{dirty ? (category==='material' ? '外观预览尚未保存，请点「应用并保存」。' : '外观尚未保存，可回到「材质」继续编辑。') : layoutMessage||state.message}}</p></footer>
+ <footer class="dmt-settings-footer"><p role="status">{{dirty ? (category==='material' ? '外观预览尚未保存，请点「应用并保存」。' : '颜色或字体尚未保存，可回「材质」继续。') : layoutMessage||state.message}}</p></footer>
 </template>
 
 <style src="./settings-workspace.css"></style>

@@ -1,4 +1,3 @@
-// @ci-contract {"profiles":["standard","research"],"classification":"contract","granularity":"composed","includes":[{"prefix":"reading","source":"tests/ui41-reading.cjs"},{"prefix":"settings","source":"tests/evolution-settings-integration.cjs"},{"prefix":"weather","source":"tests/evolution-weather-integration.cjs"}],"rendererContexts":["weather:2d"]}
 // Actual settings controller/components in a first-party fixture, without game sources.
 import playwright = require('playwright');
 import assert = require('node:assert/strict');
@@ -6,7 +5,6 @@ import fs = require('node:fs');
 import oracles = require('./moody-oracles.cjs');
 import evidence = require('./moody-fixture-evidence.cjs');
 import cases = require('../scripts/ci-cases.cjs');
-import receipt = require('../scripts/ci-process-receipt.cjs');
 import type {Browser,Page} from 'playwright';
 import type {ViteDevServer} from 'vite';
 const {chromium}=playwright,{waitSettings,waitSettingsClosed,settingsSnapshot}=oracles,{captureFailure}=evidence,{withCaseScope}=cases;
@@ -21,7 +19,7 @@ function must<T>(value:T|null|undefined):T{if(value==null)throw Error('Missing s
 function portOf(server:ViteDevServer){const address=server.httpServer?.address();if(address==null||typeof address==='string')throw Error('Missing Vite TCP port');return address.port}
 (async()=>{
  const {createServer}=await import('vite'),vue=(await import('@vitejs/plugin-vue')).default;
- const server=await createServer({configFile:false,optimizeDeps:{entries:['src/theme/controller.ts']},plugins:[vue(),{name:'settings-ci',configureServer(s){s.middlewares.use('/__settings_ci__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<!doctype html><html data-stone-free><body><main style="height:2500px"><button id="background">Original background action</button></main><script type="module">import {startTheme} from "/src/theme/controller.ts";startTheme();window.theme=window.DoLMidnightTheme;</script></body></html>')})}}],server:{host:'127.0.0.1',port:0},logLevel:'error'});
+ const server=await createServer({configFile:false,optimizeDeps:{entries:['src/theme/controller.ts']},plugins:[vue(),{name:'settings-ci',configureServer(s){s.middlewares.use('/__settings_ci__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<!doctype html><html data-stone-free><body><main style="height:2500px"><button id="background">Original background action</button></main><script type="module">import {startTheme} from "/src/theme/controller.ts";startTheme();window.theme=window.DoLMidnightTheme;</script></body></html>')})}}],server:{host:'127.0.0.1',port:0,watch:null},logLevel:'error'});
  let browser:Awaited<ReturnType<typeof chromium.launch>>|undefined,page:Page|undefined;
  try{
   await server.listen();browser=await chromium.launch(require('./browser-options.cjs'));
@@ -140,4 +138,4 @@ function portOf(server:ViteDevServer){const address=server.httpServer?.address()
   console.log('PASS real settings controller: dual layouts, long scroll, modal input boundary, keyboard preference, category interruption, persistence and cleanup; controlled browser fixture only');
  }catch(error){try{if(page&&!(error instanceof Error&&'settingsIntegrationEvidence' in error))await captureFailure(page,{kind:'settings',error,snapshot:await settingsSnapshot(page)})}catch{console.error('Settings fixture evidence unavailable; retaining original failure')}throw error}
  finally{await browser?.close();await server.close()}
-})().catch(e=>{receipt.terminalFailure(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});

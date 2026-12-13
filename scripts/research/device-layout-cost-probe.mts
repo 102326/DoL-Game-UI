@@ -14,8 +14,8 @@ const sha=(b:Buffer|string)=>createHash('sha256').update(b).digest('hex');
 const git=(...args:string[])=>execFileSync('git',args,{cwd:root});
 function snapshot(){
  const files=git('ls-files','--cached','--others','--exclude-standard','-z','--','src','framework','tests','scripts','package.json','package-lock.json','.node-version').toString().split('\0').filter(Boolean);
- for(const file of ['dist/framework/official-ui/style.css','tests/device-profiles.cjs','tests/device-layout-oracles.cjs','tests/device-case-plan.cjs','tests/moody-fixture-evidence.cjs','tests/browser-options.cjs'])if(!files.includes(file))files.push(file);
- const values=files.sort().map(file=>[file,fs.existsSync(file)?sha(fs.readFileSync(file)):'missing']);return {manifestSha256:sha(JSON.stringify(values)),count:values.length,keyFiles:Object.fromEntries(values.filter(([file])=>[source,'tests/device-profiles.cts','tests/device-profiles.cjs','tests/device-layout-oracles.cts','tests/device-layout-oracles.cjs','tests/device-case-plan.cjs','tests/browser-options.cjs','dist/framework/official-ui/style.css','package-lock.json','scripts/research/device-layout-cost-probe.mts'].includes(file!)))};
+ for(const file of ['dist/framework/official-ui/style.css','tests/device-profiles.cjs','tests/device-layout-oracles.cjs','tests/moody-fixture-evidence.cjs','tests/browser-options.cjs'])if(!files.includes(file))files.push(file);
+ const values=files.sort().map(file=>[file,fs.existsSync(file)?sha(fs.readFileSync(file)):'missing']);return {manifestSha256:sha(JSON.stringify(values)),count:values.length,keyFiles:Object.fromEntries(values.filter(([file])=>[source,'tests/device-profiles.cts','tests/device-profiles.cjs','tests/device-layout-oracles.cts','tests/device-layout-oracles.cjs','tests/browser-options.cjs','dist/framework/official-ui/style.css','package-lock.json','scripts/research/device-layout-cost-probe.mts'].includes(file!)))};
 }
 function replaceOnce(text:string,from:string,to:string){assert.equal(text.split(from).length,2,'instrumentation target must match once');return text.replace(from,to)}
 const input=fs.readFileSync(source,'utf8');let instrumented=input;
