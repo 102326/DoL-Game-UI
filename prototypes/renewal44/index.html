@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Soft &amp; Wet · 阅读与快捷工具试样</title>
+<link rel="stylesheet" href="style.css">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="tide" viewBox="0 0 32 32">
+  <path d="M3 17c8 3 8-11 19-9 3 .6 5 3 5 5-8-6-8 12-19 9M4 23c14 8 16-9 24-7M12 27c10 2 10-8 15-7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"/>
+  <circle cx="10" cy="9" r="3" fill="currentColor"/>
+ </symbol>
+ <symbol id="coast" viewBox="0 0 480 225">
+  <defs>
+   <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#25364a"/><stop offset=".59" stop-color="#74909d"/><stop offset=".8" stop-color="#f0b699"/><stop offset="1" stop-color="#577181"/></linearGradient>
+   <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#567583"/><stop offset="1" stop-color="#122630"/></linearGradient>
+   <linearGradient id="light"><stop stop-color="#ffe8a8"/><stop offset="1" stop-color="#ffdfa1" stop-opacity="0"/></linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h480v225H0z"/>
+  <g fill="#ffeec8"><circle cx="340" cy="69" r="27" opacity=".1"/><circle cx="340" cy="69" r="17"/>
+   <path d="m154 37 1 5 5 1-5 1-1 5-1-5-5-1 5-1zM50 29h2v2h-2zm190 4h2v2h-2zm172 20h2v2h-2z"/></g>
+  <path fill="#d2d4d5" opacity=".23" d="m0 65 190 2-25 4-47 1-45 7H0zm480 30-155-3-57 7 101-1 31 4h80z"/>
+  <path fill="#526a7a" d="m0 90 43 4 72 44 55-12 39 5 35 18 25 4 42 19 169-10v30H0z"/>
+  <path fill="#364d5c" d="m480 98-43 20-34 6-24 18-64 12-22 17-26 3 213 12z"/>
+  <path fill="url(#sea)" d="M0 168h480v57H0z"/>
+  <path d="M169 175h99m-51 7h47m-7 17h52m-77 12h19m28-24h115m-40 14h44m32-10h42" stroke="#c0cfd2" opacity=".52"/>
+  <path d="M312 170h54l-49 3 29 2-19 3 29 2-39 2 16-5-18-2zm6 15h29l-14 3zm6 9h16l-26 2z" fill="#ffe3b7" opacity=".65"/>
+  <path fill="#223644" d="m0 113 37 9 46 27 58 10 23 12 35 7 32 20-231 12z"/>
+  <path fill="#131f29" d="m0 165 53 7 24-11 21-2 44 4 17 17 24 6 19 14 62 14 24 11H0zm480 13-40 14-19 2-34 19-46 12h139z"/>
+  <path fill="url(#light)" d="m124 107 169-30v43l-169-9z" opacity=".53"/>
+  <path fill="#f0d8b7" d="m115 115-5 47h17l-3-47z"/>
+  <path fill="#8b7163" d="m115 115-5 47h8l1-47z"/>
+  <path fill="#1c2935" d="M108 113h22v3h-22zm3-8 8-8 8 8zm2 0h12v8h-12zm-23 44 11-8 10 8v15H90zm29-21h3v6h-3zm0 15h3v6h-3z"/>
+  <path fill="#ffe2a0" d="M117 106h7v6h-7zm-19 46h5v5h-5z"/>
+  <path stroke="#263442" fill="none" stroke-width="1.7" d="M215 80q8 0 11 5 2-7 10-8m21-8q5 0 7 4 1-4 7-6m-67 27q5 0 7 4 1-4 7-6"/>
+ </symbol>
+</svg>
+<header class="bar"><b><svg><use href="#tide"/></svg>Soft &amp; Wet</b><div id="variants" aria-label="试用快捷入口"></div><button id="settings">界面设置</button></header>
+<main id="page"></main>
+<button id="launcher" aria-label="快捷工具" aria-expanded="false" aria-controls="tools"><svg><use href="#tide"/></svg></button>
+<aside id="tools" aria-label="快捷工具" hidden></aside>
+<dialog id="preferences" aria-labelledby="title">
+ <header><h1 id="title">界面设置</h1><button aria-label="关闭" id="close">×</button></header>
+ <nav aria-label="设置分类"></nav>
+ <section id="editor"></section>
+ <aside id="sample"><h2>阅读预览</h2><article></article></aside>
+ <footer><span id="status" role="status"></span><button id="cancel">取消</button><button id="apply">应用</button><button id="done">完成</button></footer>
+</dialog>
+<script type="module" src="./main.ts"></script>
+</html>

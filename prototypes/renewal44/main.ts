@@ -1,0 +1,198 @@
+// Neutral review page. Never read or write game preferences.
+const el = <T extends HTMLElement = HTMLElement>(id:string) => document.getElementById(id) as T;
+const dialog = el<HTMLDialogElement>('preferences'), launcher = el('launcher'), tools = el('tools');
+const editor = el('editor'), nav = document.querySelector('nav')!;
+const key = 'sw-review-44-v1';
+const modes = ['自由悬浮','贴边工具柄'];
+const accents = ['#a1e0d1','#a8c7ff','#efbe9f'];
+const families = ['"Segoe UI","Microsoft YaHei UI",sans-serif','Georgia,"Songti SC",SimSun,serif'];
+const defaults = {font:100,button:100,leading:175,glass:60,accent:0,family:0,mode:0,x:.98,y:.81,hidden:false};
+const saved = {...defaults};
+let writable = true;
+try { Object.assign(saved, JSON.parse(localStorage.getItem(key) || '{}')); } catch { writable=false; }
+function save(){
+  try { localStorage.setItem(key,JSON.stringify(saved)); } catch { writable=false; }
+}
+let draft = {accent:saved.accent,family:saved.family};
+const dirty = () => draft.accent!==saved.accent || draft.family!==saved.family;
+const paths = [
+ 'M3 5q4-2 9 1 5-3 9-1v14q-4-2-9 1-5-3-9-1ZM12 6v14',
+ 'M12 3a9 9 0 1 0 0 18c3 0-1-6 4-6 8 0 6-12-4-12ZM8 9h.3M13 7h.3M17 10h.3M7 14h.3',
+ 'M12 3a9 9 0 1 0 .1 0ZM12 8v8M8 12h8',
+ 'M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-8 2v4',
+ 'M12 3a9 9 0 1 0 .1 0ZM12 7v5l3 2',
+ 'M3 12Q12 0 21 12 12 24 3 12ZM4 4l16 16',
+];
+function icon(n:number){
+  return '<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="'+paths[n]+'"/></svg>';
+}
+function choice(labels:string[],selected:number,group:string){
+  return labels.map((label,i)=>'<button data-'+group+'="'+i+'" aria-pressed="'+(i===selected)+'">'+label+'</button>').join('');
+}
+const scenery = '<svg aria-hidden="true" class="landscape" viewBox="0 0 480 225"><use href="#coast"/></svg>';
+let chapter=0;
+function story(){
+  return scenery+'<time>'+(chapter?'19:20 · 港口':'18:45 · 海岸')+'</time><h3>'+(chapter?'回程的船':'灯塔下的傍晚')+'</h3><p>'+
+    (chapter?'栈桥尽头亮起一排小灯。缆绳轻轻擦过木桩，船上的人向你招了招手。':'最后一班船还没有来。风从海上吹过来，远处的灯塔亮了，光掠过礁石，又转向薄雾里的海面。')+
+    '</p><div class="choices"><button>'+(chapter?'沿岸折返':'走向码头')+'</button><button>再等一会儿</button></div>';
+}
+function renderStory(){
+  el('page').innerHTML='<article>'+story()+'</article>';
+  for(const a of [document.querySelector('#sample article'),document.querySelector('#inline')]){
+    if(a){a.innerHTML=story();a.setAttribute('inert','')}
+  }
+}
+el('page').onclick=e=>{
+  const b=(e.target as Element).closest('button');
+  if(!b)return;
+  if(!b.previousElementSibling){chapter=1-chapter;renderStory()}
+  else document.querySelector('#page time')!.textContent='暮色渐深 · 潮声渐近';
+};
+function refresh(){
+  const s=document.documentElement.style;
+  s.setProperty('--accent',accents[draft.accent]!);
+  s.setProperty('--paper',families[draft.family]!);
+  s.setProperty('--text',saved.font*.17+'px');
+  s.setProperty('--action',saved.button*.16+'px');
+  s.setProperty('--leading',String(saved.leading/100));
+  s.setProperty('--glass',String(.98-saved.glass*.0026));
+  el('status').textContent=dirty()?'正在预览，尚未保存':writable?'更改即时保存 · 仅此试样':'本次预览有效';
+  el('apply').hidden=el('cancel').hidden=!dirty();
+  el('done').hidden=dirty();
+  el('variants').innerHTML=choice(['A 悬浮','B 贴边'],saved.mode,'mode');
+  launcher.hidden=saved.hidden;
+  launcher.classList.toggle('edge',!!saved.mode);
+  place();
+}
+type RangeName = 'font'|'button'|'leading'|'glass';
+function range(name:RangeName,label:string,min:number,max:number){
+  return '<label class="range"><span class="row">'+label+'<output>'+saved[name]+'%</output></span><input type="range" aria-label="'+label+'" data-range="'+name+'" value="'+saved[name]+'" min="'+min+'" max="'+max+'" step="5" style="--pct:'+((saved[name]-min)*100/(max-min))+'%"></label>';
+}
+let tab=0;
+function render(){
+  nav.innerHTML=choice(['阅读','外观','工具','恢复'].map((n,i)=>icon(i)+n),tab,'nav');
+  const preview='<article id="inline" inert>'+story()+'</article>';
+  const colors=['海盐','远山','砂岩'].map((n,i)=>'<i class="swatch" style="background:'+accents[i]+'"></i>'+n);
+  editor.innerHTML=[
+    '<h2>阅读大小</h2>'+range('font','正文字号',70,150)+range('button','按钮字号',70,150)+range('leading','行距',125,225)+
+    '<button data-reset="reading" class="outline">还原阅读大小</button>'+preview,
+    '<h2>强调色</h2><div class="pair">'+choice(colors,draft.accent,'accent')+'</div><h2>正文字体</h2><div class="pair">'+
+    choice(['系统默认','宋体'],draft.family,'family')+'</div>'+range('glass','玻璃通透度',0,100)+
+    '<p>通透度即时生效。颜色与字体需点「应用」。</p><button data-reset="palette" class="outline">预览默认配色与字体</button>'+preview,
+    '<h2>快捷入口</h2><div class="pair">'+choice(modes,saved.mode,'mode')+'</div><p>'+
+    (saved.mode?'向内轻扫打开工具。沿边上下拖动，拖过屏幕中线可换边。':'拖到任意位置，轻点打开工具。双击贴到最近一侧。')+
+    '</p><div class="pair"><button class="outline" data-reset="position">找回入口</button><button class="outline" data-reset="visible">'+(saved.hidden?'显示入口':'隐藏入口')+'</button></div>',
+    '<h2>恢复偏好</h2><p>仅影响本页的预览，保留其他项目的选择。</p><div class="pair"><button class="outline" data-reset="reading">还原阅读大小</button><button class="outline" data-reset="appearance">还原外观</button><button class="outline" data-reset="position">找回入口</button></div>',
+  ][tab]!;
+  editor.scrollTop=0;
+  refresh();
+}
+editor.oninput=e=>{
+  const n=e.target as HTMLInputElement;
+  const name=n.dataset.range as RangeName;
+  if(!name)return;
+  saved[name]=n.valueAsNumber;save();
+  n.style.setProperty('--pct',(n.valueAsNumber-Number(n.min))*100/(Number(n.max)-Number(n.min))+'%');
+  n.parentElement!.querySelector('output')!.textContent=n.value+'%';
+  refresh();
+};
+function show(i:number){
+  hideTools(false);tab=i;render();dialog.showModal();el('close').focus();
+}
+function hideTools(returnFocus=true){
+  tools.hidden=true;launcher.setAttribute('aria-expanded','false');
+  if(returnFocus)launcher.focus({preventScroll:true});
+}
+function place(){
+  const w=launcher.offsetWidth,h=launcher.offsetHeight;
+  const left=saved.x<.5;
+  const x=saved.mode?(left?0:innerWidth-w):8+saved.x*(innerWidth-w-16);
+  const y=8+saved.y*(innerHeight-h-16);
+  launcher.classList.toggle('left',left);
+  launcher.style.left=x+'px';launcher.style.top=y+'px';
+  if(tools.hidden)return;
+  tools.className=(saved.mode?'edge ':'')+(left?'left':'');
+  const tx=saved.mode?(left?0:innerWidth-tools.offsetWidth):left?x+w+6:x-tools.offsetWidth-6;
+  const ty=y+(h-tools.offsetHeight)/2;
+  tools.style.left=(saved.mode?tx:Math.max(5,Math.min(tx,innerWidth-tools.offsetWidth-5)))+'px';
+  tools.style.top=Math.max(10,Math.min(ty,innerHeight-tools.offsetHeight-10))+'px';
+}
+tools.innerHTML=['入口设置','阅读大小','切换场景','隐藏入口'].map((name,i)=>'<button data-tool="'+i+'">'+icon([3,0,4,5][i]!)+name+'</button>').join('');
+function openTools(){
+  tools.hidden=false;launcher.setAttribute('aria-expanded','true');place();
+  tools.querySelector('button')!.focus({preventScroll:true});
+}
+let drag:{id:number;x:number;y:number;ix:number;iy:number;moving:boolean}|undefined;
+let suppress=false;
+launcher.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  suppress=false;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,ix:saved.x,iy:saved.y,moving:false};
+  launcher.setPointerCapture(e.pointerId);
+};
+const clamp=(x:number)=>Math.max(0,Math.min(1,x));
+launcher.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.moving&&Math.hypot(dx,dy)<6)return;
+  drag.moving=suppress=true;hideTools(false);
+  saved.x=saved.mode?(e.clientX<innerWidth/2?0:1):clamp(drag.ix+dx/(innerWidth-launcher.offsetWidth-16));
+  saved.y=clamp(drag.iy+dy/(innerHeight-launcher.offsetHeight-16));place();
+};
+launcher.onpointerup=e=>{
+  if(drag?.id!==e.pointerId)return;
+  const inward=(e.clientX-drag.x)*(drag.ix<.5?1:-1);
+  if(saved.mode&&drag.moving&&(saved.x<.5)===(drag.ix<.5)&&inward>=28&&inward>Math.abs(e.clientY-drag.y)){
+    saved.y=drag.iy;openTools();
+  }else if(drag.moving)save();
+  drag=undefined;
+};
+launcher.onlostpointercapture=()=>{
+  if(drag){saved.x=drag.ix;saved.y=drag.iy;drag=undefined;place()}
+};
+launcher.onclick=e=>{
+  if(e.detail&&suppress)return;
+  if(!saved.mode&&e.detail===2){saved.x=saved.x<.5?0:1;save();place()}
+  if(tools.hidden)openTools();else hideTools();
+};
+window.addEventListener('resize',place);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!tools.hidden){hideTools();e.preventDefault()}
+});
+document.addEventListener('pointerdown',e=>{
+  if(!tools.hidden&&!tools.contains(e.target as Node)&&!launcher.contains(e.target as Node))hideTools(false);
+});
+document.addEventListener('click',e=>{
+  const b=(e.target as Element).closest('button');
+  if(!b)return;
+  const d=b.dataset;
+  if(b.id==='settings'){show(0);return}
+  if(b.id==='close'||b.id==='done'){dialog.close();return}
+  if(d.tool!==undefined){
+    hideTools();
+    if(Number(d.tool)<2)show(Number(d.tool)===1?0:2);
+    else if(d.tool==='2'){chapter=1-chapter;renderStory()}
+    else {saved.hidden=true;save();refresh();el('settings').focus()}
+    return;
+  }
+  if(d.nav!==undefined){tab=Number(d.nav);render();nav.querySelectorAll('button')[tab]!.focus();return}
+  if(d.mode!==undefined){saved.mode=Number(d.mode);hideTools(false)}
+  else if(d.accent!==undefined)draft.accent=Number(d.accent);
+  else if(d.family!==undefined)draft.family=Number(d.family);
+  else if(b.id==='apply')Object.assign(saved,draft);
+  else if(b.id==='cancel')draft={accent:saved.accent,family:saved.family};
+  else if(d.reset==='reading')Object.assign(saved,{font:100,button:100,leading:175});
+  else if(d.reset==='palette')draft={accent:0,family:0};
+  else if(d.reset==='appearance'){draft={accent:0,family:0};Object.assign(saved,draft,{glass:60})}
+  else if(d.reset==='position')Object.assign(saved,{x:defaults.x,y:defaults.y,hidden:false});
+  else if(d.reset==='visible')saved.hidden=!saved.hidden;
+  else return;
+  const top=editor.scrollTop;
+  save();render();editor.scrollTop=top;
+  if(dialog.open){
+    const buttons=Array.from(editor.querySelectorAll('button'));
+    (buttons.find(node=>node.textContent===b.textContent)||el('close')).focus({preventScroll:true});
+  }else if(d.mode!==undefined)el('variants').querySelectorAll('button')[saved.mode]!.focus();
+});
+renderStory();render();
+if(location.hash==='#settings')show(0);
