@@ -20,6 +20,21 @@ try {
  const font=dialog.getByLabel('本机字体',{exact:true});
  const color=dialog.getByLabel('强调色',{exact:true});
  const portal=dialog.locator('.dmt-workspace-page');
+ const preview=dialog.locator('.sw-appearance-sample');
+ const discard=dialog.getByRole('button',{name:'放弃更改',exact:true});
+ const save=dialog.getByRole('button',{name:'应用并保存',exact:true});
+ async function visibleHit(control:typeof font,focused=false){
+  await page.waitForFunction(([node,focus])=>{
+   if(!(node instanceof HTMLElement)||focus&&node!==document.activeElement)return false;
+   const b=node.getBoundingClientRect();
+   return b.height>=44 && b.width>=44 && b.left>=0 && b.right<=innerWidth &&
+    [b.top+3,b.bottom-3].every(y=>node.contains(document.elementFromPoint(b.left+b.width/2,y)));
+  },[await control.elementHandle(),focused] as const);
+ }
+ const previewVisible=()=>preview.evaluate(n=>{
+  const b=n.getBoundingClientRect();
+  return n.scrollWidth<=n.clientWidth+1&&[b.top+6,b.bottom-6].every(y=>n.contains(document.elementFromPoint(b.left+b.width/2,y)));
+ });
  const shot=(name:string)=>page.screenshot({path:resolve(dir,name+'.png')});
  const layout=async(value:string)=>dialog.locator('[data-settings-layout="'+value+'"]').waitFor();
  async function checkTop(){
@@ -43,11 +58,28 @@ try {
  await checkTop();await shot('live120');
  await portal.evaluate(n=>n.scrollTop=n.scrollHeight);
  assert.ok(await portal.evaluate(n=>n.scrollTop)>0);
- await choose('材质');
+ await choose('外观');
  assert.equal(await portal.evaluate(n=>n.scrollTop),0);
  const initial=await color.inputValue();
+ const sampleAccent=()=>preview.evaluate(n=>getComputedStyle(n).getPropertyValue('--sample-accent'));
+ const originalAccent=await sampleAccent();
+ await choose('青灰');
+ assert.notEqual(await sampleAccent(),originalAccent);
+ assert.equal(await dialog.getByRole('button',{name:'青灰',pressed:true}).count(),1);
+ await visibleHit(save);await visibleHit(discard);await shot('appearance-phone');
+ assert.ok(await portal.evaluate(n=>n.scrollWidth<=n.clientWidth+1));
  await color.fill('#33bbaa');
+ assert.equal(await dialog.locator('[aria-label="颜色预设"] [aria-pressed=true]').count(),0);
  await font.click();
+ await visibleHit(font,true);
+ await page.setViewportSize({width:390,height:444});
+ await visibleHit(font,true);await visibleHit(discard);await visibleHit(save);
+ assert.notEqual(await preview.evaluate(n=>getComputedStyle(n).position),'sticky');
+ await shot('appearance-short');
+ await page.setViewportSize(phone);
+ await visibleHit(font,true);
+ await portal.evaluate(n=>n.scrollTop=220);
+ assert.ok(await previewVisible(),'pinned mobile sample remains visible');
  for(const letter of 'Georgia'){
   await font.pressSequentially(letter);
   assert.ok(await font.evaluate(node=>node===document.activeElement),'typing keeps focus on the original input');
@@ -61,10 +93,10 @@ try {
  }
  await choose('阅读');await checkTop();
  const footer=dialog.locator('.dmt-settings-footer [role=status]');
- assert.match(await footer.innerText(),/颜色或字体尚未保存.*材质/);
+ assert.match(await footer.innerText(),/颜色或字体尚未保存.*外观/);
  await slider('按钮大小').press('ArrowLeft');
  assert.match(await footer.innerText(),/尚未保存/,'immediate size change must not obscure the unsaved appearance');
- await choose('材质');
+ await choose('外观');
  assert.equal(await font.inputValue(),'Georgia');
  assert.equal(await color.inputValue(),'#33bbaa');
  await choose('关闭');await dialog.waitFor({state:'hidden'});
@@ -73,14 +105,16 @@ try {
  assert.equal(await color.inputValue(),'#33bbaa');
  if(ttf)assert.equal(await page.evaluate(faceCount),1);
  await choose('放弃更改');
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'dmt-material-heading');
  assert.doesNotMatch(await footer.innerText(),/尚未保存/);
  assert.equal(await page.evaluate(faceCount),0);
  assert.equal(await font.inputValue(),'');
  assert.equal(await color.inputValue(),initial);
  await font.fill('Georgia');
- await page.reload();await launcher.click();await choose('材质');
+ await page.reload();await launcher.click();await choose('外观');
  assert.equal(await font.inputValue(),'','a draft must not be persisted');
- await font.fill('Verdana');await choose('应用并保存');
+ await font.fill('Verdana');await color.fill('#33bbaa');await choose('应用并保存');
+ assert.match(await footer.innerText(),/已保存/);
  await choose('高级');await choose('左右');await layout('horizontal');
  await dialog.locator('[data-settings-layout-choice=vertical]').waitFor();
  await choose('关闭');await dialog.waitFor({state:'hidden'});
@@ -103,13 +137,40 @@ try {
  await choose('高级');await choose('上下');await layout('horizontal');
  await choose('阅读');await checkTop();
  await choose('高级');await choose('左右');await layout('vertical');
- await choose('材质');assert.equal(await font.inputValue(),'Verdana');
+ await choose('外观');assert.equal(await font.inputValue(),'Verdana');
+ assert.equal(await color.inputValue(),'#33bbaa');
+ await choose('青灰');
+ await visibleHit(discard);await visibleHit(save);
+ assert.ok(await preview.evaluate(n=>getComputedStyle(n).position==='sticky'&&
+  n.getBoundingClientRect().left>=document.querySelector('.sw-appearance-fields')!.getBoundingClientRect().right));
+ await shot('appearance-wide');
+ await portal.evaluate(n=>n.scrollTop=165);
+ assert.ok(await previewVisible(),'desktop sample remains visible while editing');
+ await choose('放弃更改');
+ await choose('玻璃与动效 ↓');
+ assert.ok(await dialog.locator('.lab-glass').evaluate(n=>document.activeElement===n&&n.getBoundingClientRect().bottom<innerHeight));
  await choose('阅读');await page.setViewportSize(phone);await layout('horizontal');
  await checkTop();
  await page.setViewportSize({width:700,height:390});
- await choose('材质');
+ await choose('外观');
  await font.fill('Georgia');await choose('放弃更改');
  assert.equal(await font.inputValue(),'Verdana');
+ await page.setViewportSize({width:320,height:568});
+ await font.fill('Georgia');
+ await visibleHit(save);await visibleHit(discard);
+ assert.ok(await portal.evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+ await choose('放弃更改');
+ const reset=dialog.locator('.lab-reset summary');
+ await reset.click();
+ assert.equal(await font.inputValue(),'Verdana','opening the confirmation does not reset settings');
+ await choose('确认恢复');
+ await page.waitForFunction(()=>document.querySelector<HTMLInputElement>('.sw-appearance-font input')?.value==='');
+ await page.reload();await launcher.click();await layout('horizontal');
+ assert.equal(await slider('字体大小').inputValue(),'120');
+ assert.equal(await slider('按钮大小').inputValue(),'115');
+ await choose('外观');
+ assert.equal(await font.inputValue(),'');
+ assert.equal(await color.inputValue(),initial);
  if(ttf){
   await dialog.locator('input[type=file]').setInputFiles(ttf);
   await page.waitForFunction(faceCount);
@@ -120,5 +181,5 @@ try {
   assert.equal(await page.locator('#dol-midnight-controls').count(),0);
  }
  assert.deepEqual(errors,[]);
- console.log('PASS settings workbench: viewport, 44px hit areas, tab scroll, draft, save, focus, reload, responsive layout. TTF preview:',ttf?'PASS':'not requested');
+ console.log('PASS settings workbench: 44px hits, sticky previews, resize with focus, tab scroll, draft, save, reset, reload, responsive layout. TTF preview:',ttf?'PASS':'not requested');
 }finally{await browser.close()}

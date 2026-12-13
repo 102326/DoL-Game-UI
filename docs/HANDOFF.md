@@ -1,5 +1,11 @@
 # Soft & Wet 开发交接
 
+## [#44](https://github.com/102326/DoL-Game-UI/issues/44) · 外观工作台 · 2026-12-14
+
+从 `65cb2e1` 继续。在仓库根目录执行 `node prototypes/renewal44/live.mts`，打开 `tests/artifacts/renewal44/live.html`，进入「界面设置 → 外观」。仅在离线试样中重排真实 Vue 控件，正式包保持原布局。手机顶部短预览与宽屏右侧预览使用同一份草稿。页脚只在有待处理的更改时显示操作，恢复默认另行确认。「玻璃与动效」跳到即时保存区。
+
+Windows 独立 Chrome 在 120% 字号下从 390 × 700 缩到 390 × 444 时，字体框仍有焦点但顶边停在约 554px。工作台现随编辑区缩放把焦点框滚回可见区。运行 `node prototypes/renewal44/live-check.mts` 复验，设置 `REVIEW_TTF` 可加入本地字体预览。已验键盘缩窗模拟下的焦点和实际命中、320px 窄屏、横屏、宽屏固定预览、跨页和关窗草稿、保存重载、放弃和仅恢复外观。对照图在同一输出目录的 `appearance-phone.png`、`appearance-short.png` 和 `appearance-wide.png`。尚待设计评审和真机键盘验证。
+
 ## [#44](https://github.com/102326/DoL-Game-UI/issues/44) · 简化 CI 与设置反馈 · 2026-12-14
 
 接续 `083b0de`。现役入口见 [CI](CI.md)。标准套件保留 49 个浏览器入口和 28 个单元入口，移除了 11 个旧证据系统自检。取消断言拦截、回执链、Expected Lock、上传后回读与旧影子工程。研究套件只跑额外对照。分支保护名称不变，`moody-gate` 只接受 `validate` 成功。包的版本、依赖、许可、独立重建和校验值仍由包测试负责。
