@@ -115,7 +115,7 @@ try {
  assert.equal(await font.inputValue(),'','a draft must not be persisted');
  await font.fill('Verdana');await color.fill('#33bbaa');await choose('应用并保存');
  assert.match(await footer.innerText(),/已保存/);
- await choose('高级');await choose('左右');await layout('horizontal');
+ await choose('页面与恢复');await choose('左右');await layout('horizontal');
  await dialog.locator('[data-settings-layout-choice=vertical]').waitFor();
  await choose('关闭');await dialog.waitFor({state:'hidden'});
  assert.ok(await launcher.evaluate(n=>n===document.activeElement));
@@ -134,9 +134,9 @@ try {
   const r=n.getBoundingClientRect();
   return n.scrollWidth<=n.clientWidth+1 && n.contains(document.elementFromPoint(r.left+8,r.top+18));
  }));
- await choose('高级');await choose('上下');await layout('horizontal');
+ await choose('页面与恢复');await choose('上下');await layout('horizontal');
  await choose('阅读');await checkTop();
- await choose('高级');await choose('左右');await layout('vertical');
+ await choose('页面与恢复');await choose('左右');await layout('vertical');
  await choose('外观');assert.equal(await font.inputValue(),'Verdana');
  assert.equal(await color.inputValue(),'#33bbaa');
  await choose('青灰');
@@ -171,6 +171,65 @@ try {
  await choose('外观');
  assert.equal(await font.inputValue(),'');
  assert.equal(await color.inputValue(),initial);
+ const hub=page.locator('.sf-motion-hub[data-official]');
+ const modes=dialog.getByRole('radio');
+ const mode=(name:string)=>dialog.getByRole('radio',{name,exact:true});
+ const nav=dialog.getByRole('navigation',{name:'设置分类'});
+ assert.deepEqual(await nav.getByRole('button').allTextContents(),['阅读','外观','快捷工具','页面与恢复']);
+ for(const item of await nav.getByRole('button').all())await visibleHit(item);
+ await choose('快捷工具');
+ assert.equal(await modes.count(),4);
+ for(const option of await modes.all())await visibleHit(option);
+ assert.ok(await portal.evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+ await mode('列表').check();
+ await hub.locator('.sf-motion-ball').waitFor({state:'attached'});
+ assert.equal(await hub.getAttribute('data-tool-layout'),'list');
+ await mode('列表').press('ArrowRight');
+ assert.ok(await mode('弧线抽屉').isChecked());
+ assert.equal(await hub.getAttribute('data-tool-layout'),'drawer');
+ await shot('tools-compact');
+ await page.setViewportSize(phone);
+ await visibleHit(mode('网格'));await visibleHit(dialog.getByRole('button',{name:'恢复默认位置'}));await shot('tools-phone');
+ await page.reload();await launcher.click();await choose('快捷工具');
+ assert.ok(await mode('弧线抽屉').isChecked());
+ for(const name of ['网格','扇形','列表']){
+  await mode(name).check();assert.ok(await mode(name).isChecked());
+  assert.equal(await hub.count(),1);
+  assert.equal(await hub.getAttribute('data-tool-layout'),name==='列表'?'list':null);
+ }
+ await choose('关闭');await dialog.waitFor({state:'hidden'});
+ await hub.locator('.sf-motion-ball').click();
+ await hub.getByRole('button',{name:'隐藏工具'}).click();
+ await hub.waitFor({state:'detached'});
+ await launcher.click();await choose('快捷工具');
+ await visibleHit(dialog.getByRole('button',{name:'找回悬浮球'}));
+ await choose('找回悬浮球');
+ assert.ok(await dialog.getByRole('checkbox',{name:'启用悬浮球'}).evaluate(n=>n===document.activeElement));
+ assert.equal(await hub.count(),1);assert.ok(await mode('列表').isChecked());
+ await choose('页面与恢复');
+ const recovery=dialog.getByText('切回原版或重新启用',{exact:true});
+ await recovery.click();await choose('回退原版界面');await hub.waitFor({state:'detached'});
+ await choose('快捷工具');
+ assert.match(await dialog.locator('.lab-location').innerText(),/当前使用原版界面/);
+ assert.ok(await dialog.getByRole('button',{name:'恢复默认位置'}).isDisabled());
+ await choose('页面与恢复');await recovery.click();await choose('启用新版界面');
+ assert.equal(await hub.count(),1);assert.equal(await hub.getAttribute('data-tool-layout'),'list');
+ await page.setViewportSize({width:1366,height:820});await layout('vertical');
+ await choose('上下');await layout('horizontal');
+ assert.ok(await nav.evaluate(n=>{
+  const box=n.getBoundingClientRect(),buttons=n.querySelectorAll('button');
+  return box.right-buttons[3]!.getBoundingClientRect().right < box.width*.05;
+ }),'four categories fill the wide header');
+ await choose('左右');await layout('vertical');
+ await choose('阅读');await choose('页面与恢复');
+ await shot('pages-wide');
+ const other=dialog.getByText('角色、战斗与其他页面',{exact:true});
+ await other.click();
+ const journal=dialog.getByRole('checkbox',{name:'启用新版日志与笔记'});
+ const before=await journal.isChecked();await journal.click();assert.equal(await journal.isChecked(),!before);
+ await choose('快捷工具');await choose('页面与恢复');await other.click();
+ assert.equal(await journal.isChecked(),!before);await journal.click();
+ await choose('外观');
  if(ttf){
   await dialog.locator('input[type=file]').setInputFiles(ttf);
   await page.waitForFunction(faceCount);
@@ -180,6 +239,20 @@ try {
   assert.equal(await page.evaluate(faceCount),0);
   assert.equal(await page.locator('#dol-midnight-controls').count(),0);
  }
+ // Resize the same open dialog in the owner's offline comparison page.
+ await page.setViewportSize({width:1280,height:900});
+ await page.goto(pathToFileURL(resolve(dir,'sizes.html')).href);
+ const embed=page.frameLocator('iframe');
+ await embed.getByRole('button',{name:'界面设置',exact:true}).click();
+ await embed.getByRole('button',{name:'快捷工具',exact:true}).click();
+ await embed.getByRole('radio',{name:'弧线抽屉'}).check();
+ const originalDialog=await embed.locator('#dol-midnight-controls[open]').elementHandle();
+ for(const [name,width,height] of [['小屏',320,568],['手机',390,700],['平板',768,1024],['旋转',1024,768],['桌面',1366,820]] as const){
+  await page.getByRole('button',{name}).click();
+  assert.deepEqual(await originalDialog.evaluate(n=>[n.isConnected,innerWidth,innerHeight]),[true,width,height]);
+  assert.ok(await embed.getByRole('radio',{name:'弧线抽屉'}).isChecked());
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ }
  assert.deepEqual(errors,[]);
- console.log('PASS settings workbench: 44px hits, sticky previews, resize with focus, tab scroll, draft, save, reset, reload, responsive layout. TTF preview:',ttf?'PASS':'not requested');
+ console.log('PASS settings workbench: hit targets, resize and focus, draft, save, reset, reload, 4 tool modes, hide and recover, master toggle, page switches. TTF preview:',ttf?'PASS':'not requested');
 }finally{await browser.close()}

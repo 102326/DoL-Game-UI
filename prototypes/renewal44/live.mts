@@ -11,6 +11,7 @@ const output=join(root,'tests/artifacts/renewal44');
 const read=(file:string)=>readFileSync(join(dir,file),'utf8');
 const panel=normalizePath(join(root,'src/theme/SettingsPanel.vue'));
 const appearance=normalizePath(join(root,'src/theme/AppearanceControls.vue'));
+const floating=normalizePath(join(root,'src/floating/Settings.vue'));
 
 // Fail the preview build if an upstream control moves. Keep the actual bindings and draft owner.
 function between(source:string,start:string,end:string){
@@ -44,6 +45,85 @@ function appearanceReview(){
    .replace('填写已安装的字体名称。缺少字体或字形时会使用系统字体。','填写本机已安装的字体，缺字时沿用系统字体。');
 }
 
+// Keep the real floating preference reader, change event and layout writer.
+function toolReview(source:string){
+  const start=source.indexOf('<template>');
+  assert.ok(start>0&&source.includes('function selectLayout('));
+  const toggle=between(source,'<label class="dgu-setting-row"><span>启用悬浮球','</label>')+'</label>';
+  return source.slice(0,start).replace('<script setup lang="ts">',`<script setup lang="ts">
+import ToolPicker from '/prototypes/renewal44/ToolPicker.vue';
+defineProps<{master:boolean}>();
+const toggleRow=ref<HTMLElement>();`)+`
+<template>
+ <div class="lab-tools">
+  <div ref="toggleRow" class="lab-tools-head">
+   ${toggle}
+   <div v-if="master && p.hidden" class="lab-hidden">
+    <p>悬浮球已暂时隐藏。</p>
+    <GameButton @click="api()?.show();$nextTick(()=>toggleRow?.querySelector('input')?.focus())">{{p.enabled?'找回悬浮球':'启用并找回悬浮球'}}</GameButton>
+   </div>
+   <p v-else>点按展开，拖动移位，靠边停靠。</p>
+  </div>
+  <ToolPicker :value="p.hubLayout ?? p.mode" @select="selectLayout"/>
+  <div class="lab-location">
+   <h3>显示与位置</h3>
+   <p role="status">{{!master?'当前使用原版界面。请先到「页面与恢复」重新启用新版界面。':!p.enabled||p.hidden?'位置和展开方式已保留。':'关闭设置后可在原位置使用悬浮球。'}}</p>
+   <GameButton :disabled="!master || p.hidden || !p.enabled" @click="api()?.resetPosition()">恢复默认位置</GameButton>
+  </div>
+ </div>
+</template>`;
+}
+
+function taskPages(source:string){
+  const old=between(source,`<section v-else-if="category==='entry'"`,'</Transition>');
+  const rows=old.split('\n');
+  function row(marker:string){
+    const matches=rows.filter(line=>line.includes(marker));
+    assert.equal(matches.length,1,marker);
+    return matches[0]!.trim();
+  }
+  const switches=rows.filter(line=>line.includes('<SettingsToggle ')&&
+   (line.includes('onPanel(')||/on(Social|Characteristics|Combat)"/.test(line)||line.includes("'combatFocused'")));
+  const experiments=between(old,'<details class="dmt-setting-card dmt-control-sheet dmt-experiments"','</details>');
+  const recovery=between(old,'<div class="dmt-recovery ','</div>')+'</div>';
+  const debug=row('class="dmt-setting-card dmt-debug"');
+  const result=`<section v-else-if="category==='entry'" class="lab-tools-page" aria-label="快捷工具">
+    <FloatingSettings/>
+   </section>
+   <section v-else class="lab-pages" aria-label="页面与恢复">
+    <div>
+     <h3>常用页面</h3>
+     ${row('@change="onShop"')}
+     ${row('for="dmt-wardrobe"')}
+     ${row("'wardrobePaged'")}
+     ${row('@change="onSaves"')}
+     ${row("'savesV2'")}
+     <details><summary>角色、战斗与其他页面</summary>${switches.join('\n')}</details>
+    </div>
+    <div>
+     <h3>布局</h3>
+     ${row('class="dmt-layout-choice"')}
+     ${row("'layout'")}
+     <h3>恢复与排查</h3>
+     <details><summary>切回原版或重新启用</summary>
+      <p>切回原版后保留页面选择和显示偏好。</p>
+      ${recovery}
+     </details>
+     <details><summary>实验选项</summary>${experiments.split('</summary>')[1]}</details>
+     <details><summary>问题诊断</summary>${debug.split('</summary>')[1]}
+    </div>
+   </section>
+   `;
+  // Match every original control, including conditional ones. Never silently drop a new binding.
+  const controls=(s:string)=>s.match(/<(?:SettingsToggle|GameButton|FloatingSettings|select)\b[^>]*>/g)?.sort();
+  assert.deepEqual(controls(result),controls(old));
+  return source.replace(old,result)
+   .replace('<FloatingSettings/>','<FloatingSettings :master="state.preferences.enabled"/>')
+   .replace("'pages'|'advanced'","'pages'")
+   .replace("{id:'entry',label:'入口'},{id:'pages',label:'页面'},{id:'advanced',label:'高级'}",
+     "{id:'entry',label:'快捷工具'},{id:'pages',label:'页面与恢复'}");
+}
+
 // Reorder the real Vue controls before compilation. No runtime reparenting or CSS tab-order tricks.
 function arrange(source:string){
   const lines=source.split(/\r?\n/);
@@ -62,7 +142,7 @@ function arrange(source:string){
   const [slider]=lines.splice(size,1);
   lines.splice(first+1,0,slider!);
   moveBefore('<AppearanceControls','<div class="dmt-workspace-intro"><p class="dmt-eyebrow">材质');
-  const arranged=lines.join('\n');
+  const arranged=taskPages(lines.join('\n'));
   const heading=between(arranged,'<div class="dmt-workspace-intro"><p class="dmt-eyebrow">材质','</div>');
   const status=between(arranged,'<p role="status">{{dirty','</p>');
   return arranged.replace("label:'材质'","label:'外观'")
@@ -91,6 +171,7 @@ async function bundle(entry:string){
     plugins:[{name:'review-reading-order',enforce:'pre',transform(code,id){
       if(normalizePath(id)===panel)return arrange(code);
       if(normalizePath(id)===appearance)return appearanceReview();
+      if(normalizePath(id)===floating)return toolReview(code);
     }},vue(),tailwindcss()],
     define:{__STONE_FREE_CONSUMER__:true,__OFFICIAL_PRISM_ONLY__:true,
       'process.env.NODE_ENV':'"production"',__VUE_OPTIONS_API__:false,
@@ -123,4 +204,5 @@ ${host}<script>window.DoLUiHost.sceneReady()</script>${ui}
 </body></html>`;
 mkdirSync(output,{recursive:true});
 writeFileSync(join(output,'live.html'),page);
-console.log('Wrote tests/artifacts/renewal44/live.html');
+writeFileSync(join(output,'sizes.html'),read('sizes.html'));
+console.log('Wrote tests/artifacts/renewal44/{live,sizes}.html');

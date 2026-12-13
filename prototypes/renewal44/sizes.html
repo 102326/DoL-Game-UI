@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soft &amp; Wet · 设置尺寸对照</title>
+<style>
+ *{box-sizing:border-box}
+ body{margin:0;background:#101419;color:#edf3f6;font:15px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif}
+ header{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;justify-content:center;padding:10px;background:#191f26;border-bottom:1px solid #ffffff1a}
+ strong{font-weight:500;letter-spacing:.04em}
+ nav{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+ button{background:none;color:#b7c1cc;font:inherit;border:1px solid transparent;border-radius:10px;min-height:44px;padding:0 12px;cursor:pointer}
+ button[aria-pressed=true]{background:#87c9f01a;color:#bde9fc;border-color:#87c9f04a}
+ button:hover{background:#ffffff10}
+ button:focus-visible{outline:2px solid #bde9fc}
+ a{color:#bde9fc;text-underline-offset:4px;display:inline-flex;align-items:center;min-height:44px}
+ main{display:grid;place-items:center;gap:12px;padding:12px 0}
+ output{color:#b4c1cb;font-size:14px}
+ iframe{display:block;background:#14191f;border:0;outline:1px solid #ffffff20;border-radius:12px;transform-origin:top left}
+</style>
+<header>
+ <strong>Soft &amp; Wet · 设置对照</strong>
+ <nav aria-label="预览尺寸">
+  <button data-size="320,568">小屏</button>
+  <button data-size="390,700" aria-pressed="true">手机</button>
+  <button data-size="768,1024">平板</button>
+  <button data-size="1366,820">桌面</button>
+  <button id="rotate">旋转 ↻</button>
+ </nav>
+ <a href="live.html">原尺寸打开</a>
+</header>
+<main>
+ <output aria-live="polite"></output>
+ <div><iframe title="界面设置试用" src="live.html"></iframe></div>
+</main>
+<script>
+ const frame=document.querySelector('iframe'),screenBox=frame.parentElement;
+ let width=390,height=700;
+ function fit(){
+  const room=Math.max(320,innerHeight-document.querySelector('header').offsetHeight-66);
+  const scale=Math.min(1,(document.documentElement.clientWidth-12)/width,room/height);
+  frame.width=width;frame.height=height;
+  frame.style.transform='scale('+scale+')';
+  screenBox.style.width=width*scale+'px';screenBox.style.height=height*scale+'px';
+  document.querySelector('output').textContent=width+' × '+height+'　·　预览比例 '+Math.round(100*scale)+'%';
+ }
+ const choices=document.querySelectorAll('[data-size]');
+ for(const button of choices)button.onclick=()=>{
+  for(const choice of choices)choice.setAttribute('aria-pressed',String(choice===button));
+  [width,height]=button.dataset.size.split(',').map(Number);
+  fit();
+ };
+ document.getElementById('rotate').onclick=()=>{[width,height]=[height,width];fit()};
+ addEventListener('resize',fit);
+ fit();
+</script>
+</html>

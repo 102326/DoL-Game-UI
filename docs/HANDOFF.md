@@ -1,5 +1,13 @@
 # Soft & Wet 开发交接
 
+## [#44](https://github.com/102326/DoL-Game-UI/issues/44) · 四页设置对照 · 2026-12-14
+
+在 `feature/44-ui-renewal` 接续 `ad5f6ea`。运行 `node prototypes/renewal44/live.mts` 后打开 `tests/artifacts/renewal44/sizes.html`，点「界面设置」。顶栏可切小屏、手机、平板、桌面和旋转，预览比例只调整展示大小。直接打开 `live.html` 可按浏览器实际尺寸查看。
+
+试样分为阅读、外观、快捷工具、页面与恢复。现有四种展开方式接原悬浮工具偏好。用列表菜单隐藏工具后，在「快捷工具」首屏找回。「页面与恢复」收拢页面开关、设置布局、原版回退和诊断。正式包未变，悬浮入口 A/B 仍单独评审。
+
+Windows 独立 Chrome 运行 `node prototypes/renewal44/live-check.mts` 通过。320 × 568、120% 下初版后排选项被页脚挡住，改为横排图文后四项均可完整点到。复验键盘选项、重载、列表隐藏与找回、回焦、总开关、日志开关、上下和左右布局及同一窗口连续换尺寸。图见输出目录 `tools-compact.png`、`tools-phone.png`、`pages-wide.png`。仅中性页面，未验真实游戏、Android 触摸或第三方同装。下一步由负责人评审四页结构和两种悬浮入口方向，再决定正式接入范围。
+
 ## [#44](https://github.com/102326/DoL-Game-UI/issues/44) · 外观工作台 · 2026-12-14
 
 从 `65cb2e1` 继续。在仓库根目录执行 `node prototypes/renewal44/live.mts`，打开 `tests/artifacts/renewal44/live.html`，进入「界面设置 → 外观」。仅在离线试样中重排真实 Vue 控件，正式包保持原布局。手机顶部短预览与宽屏右侧预览使用同一份草稿。页脚只在有待处理的更改时显示操作，恢复默认另行确认。「玻璃与动效」跳到即时保存区。
