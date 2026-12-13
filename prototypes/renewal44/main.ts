@@ -131,6 +131,11 @@ launcher.onpointerdown=e=>{
   launcher.setPointerCapture(e.pointerId);
 };
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
+// A fast drag can suppress the next native click in Chromium, even with touch-action:none.
+// Cancel only the launcher's own pan. Keep taps, activation and page scrolling native.
+launcher.addEventListener('touchmove',event=>{
+  if(drag?.moving&&event.touches.length===1&&event.cancelable)event.preventDefault();
+},{passive:false});
 launcher.onpointermove=e=>{
   if(!drag||drag.id!==e.pointerId)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;

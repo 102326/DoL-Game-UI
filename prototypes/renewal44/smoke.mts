@@ -58,5 +58,32 @@ try{
   await click('#launcher');await click('[data-tool="3"]');
   assert.ok(await p.locator('#launcher').isHidden());
   await click('#settings');await click('[data-nav="2"]');await click('[data-reset="position"]');await click('#done');
-  assert.ok(await p.locator('#launcher').isVisible());assert.deepEqual(errors,[]);
+  assert.ok(await p.locator('#launcher').isVisible());assert.deepEqual([...errors],[]);
+
+  // A rapid swipe can open the menu but suppress the next native click. No retry or synthetic click.
+  const mobile=await browser.newPage({viewport:{width:390,height:700},hasTouch:true,isMobile:true});
+  mobile.setDefaultTimeout(3000);
+  mobile.on('pageerror',e=>errors.push(e.message));
+  await mobile.goto(p.url());
+  await mobile.locator('#variants [data-mode="1"]').tap();
+  const touch=await mobile.context().newCDPSession(mobile);
+  const handle=await mobile.locator('#launcher').boundingBox();
+  assert.ok(handle);
+  for(let i=0;i<=8;i++){
+    const x=handle.x+handle.width/2-11*i,y=handle.y+handle.height/2;
+    await touch.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints:[{x,y}]});
+  }
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await mobile.waitForTimeout(220); // Match the observed swipe-to-tap interval.
+  const reading=mobile.locator('[data-tool="1"]');
+  assert.ok(await reading.isVisible());
+  await reading.evaluate(n=>n.addEventListener('click',()=>n.dataset.taps=String(Number(n.dataset.taps||0)+1)));
+  await reading.tap();
+  await mobile.locator('#preferences[open]').waitFor();
+  assert.equal(await reading.getAttribute('data-taps'),'1');
+  assert.equal(await mobile.evaluate(()=>document.activeElement?.id),'close');
+  await mobile.locator('#done').tap();
+  await mobile.locator('#launcher:focus').waitFor();
+  assert.deepEqual(errors,[]);
+  console.log('PASS Chrome touch emulation: fast inward swipe, first tap, focus return');
 }finally{await browser.close()}
