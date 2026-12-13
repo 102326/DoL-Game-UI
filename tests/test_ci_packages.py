@@ -138,7 +138,7 @@ class SourceVersions(unittest.TestCase):
 
     def write_component_version(self, name, version):
         filename, pattern = {
-            'core': ('src/main.ts', r"(runtime\.DoLGameUI\s*=\s*\{\s*version\s*:\s*)['\"][^'\"]+['\"]"),
+            'core': ('src/main.ts', r"(\?\s*productVersion\s*:\s*)['\"][^'\"]+['\"]"),
             'host': ('scripts/package-framework.py', r"(?m)^(host_version\s*=\s*)['\"][^'\"]+['\"]"),
         }[name]
         text, count = re.subn(pattern, lambda match: match[1] + repr(version), self.originals[filename])
@@ -160,6 +160,16 @@ class SourceVersions(unittest.TestCase):
                 self.assertEqual(result['projectId'], project)
                 self.assertEqual(result['officialRuntime'], version)
         # No README or version-named release file was copied into this fixture.
+
+    def test_rejects_wrong_initial_version_even_if_official_runtime_repairs_it(self):
+        for old, new, reason in [('? productVersion', "? '2.7.0'", 'CJ3C_CORE_VERSION_SOURCE'),
+                                 ('../package.json', '../other.json', 'CJ3C_CORE_PACKAGE_SOURCE')]:
+            with self.subTest(old=old):
+                entry = self.originals['src/main.ts']
+                self.assertIn(old, entry)
+                (self.root / 'src/main.ts').write_text(entry.replace(old, new), encoding='utf-8')
+                with self.assertRaisesRegex(AssertionError, reason):
+                    checks.check_version_sources(self.root)
 
     def test_rejects_mismatches_in_independent_sources(self):
         for defect, reason in [('root', 'CJ3C_VERSION_FORMAT'), ('runtime', 'CJ3C_VERSION_RUNTIME'),
@@ -320,7 +330,9 @@ class BuildEvidence(unittest.TestCase):
             checks.write_json(root / 'dist/CJ3C_BUILD_RECEIPT.json', {'runId': 'local-producer'})
             for env, expected in [({}, 'local-producer'), ({'MOODY_EVIDENCE_ID': 'explicit'}, 'explicit'),
                                   ({'GITHUB_ACTIONS': 'true'}, None)]:
-                with self.subTest(env=env), patch.dict(os.environ, env, clear=True), patch.object(checks, 'ROOT', root):
+                # Clearing the process environment loses empty Git config values on Windows.
+                # This test mocks subprocesses and only needs the Python mapping.
+                with self.subTest(env=env), patch.object(os, 'environ', dict(env)), patch.object(checks, 'ROOT', root):
                     def observe(*args, **kwargs):
                         self.assertEqual(os.environ.get('MOODY_EVIDENCE_ID'), expected)
                         return '{}'

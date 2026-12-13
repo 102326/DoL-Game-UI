@@ -40,6 +40,7 @@ ADAPTERS = {
     'smartphone-soft-wet': ('SmartPhoneSoftWet', 'SmartPhone Alpha', '>=0.3.91', 'smartphone-soft-wet'),
 }
 HOST_REQUIREMENT = '=1.0.0'
+GAME_REQUIREMENT = '=0.5.12.13'
 PROTOCOL = '0.1-experimental'
 ENTRY_FIELDS = ['scriptFileList', 'scriptFileList_inject_early', 'styleFileList', 'tweeFileList', 'imgFileList', 'additionFile']
 
@@ -67,7 +68,11 @@ def check_version_sources(root=None):
     project = json.loads((root / 'project-identity.json').read_text(encoding='utf-8'))
     assert project['schema'] == 1 and str(uuid.UUID(project['projectId'])) == project['projectId'], 'CJ3C_PROJECT_ID'
     ui, host = component_version('DoLGameUI', root), component_version('StoneFreeHost', root)
-    core = re.search(r"runtime\.DoLGameUI\s*=\s*\{\s*version\s*:\s*['\"]([^'\"]+)", (root / 'src/main.ts').read_text(encoding='utf-8'))
+    entry = (root / 'src/main.ts').read_text(encoding='utf-8')
+    assert re.search(r"import\s*\{\s*version\s+as\s+productVersion\s*\}\s*from\s*['\"]\.\./package\.json['\"]", entry), 'CJ3C_CORE_PACKAGE_SOURCE'
+    core = re.search(r"runtime\.DoLGameUI\s*=\s*\{\s*version\s*:\s*"
+                     r"typeof\s+__STONE_FREE_CONSUMER__\s*!==\s*['\"]undefined['\"]\s*&&\s*__STONE_FREE_CONSUMER__"
+                     r"\s*\?\s*productVersion\s*:\s*['\"]([^'\"]+)['\"]\s*,", entry)
     assert core, 'CJ3C_CORE_VERSION_SOURCE'
     core_version = checked_version(core.group(1))
     runtime = (root / 'framework/official-ui/main.ts').read_text(encoding='utf-8')
@@ -111,16 +116,32 @@ def check_zip_metadata(path):
                 assert getattr(member, field) == value, f'CJ3C_ZIP_METADATA: {member.filename}/{field}'
 
 
-def adapter_policy(directory):
-    name, target, requirement, stem = ADAPTERS[directory]
+def player_dependencies(name):
+    deps = [{'modName': 'ModLoader', 'version': '>=2.100.0'}]
+    if name == 'DoLGameUI':
+        deps += [{'modName': 'StoneFreeHost', 'version': HOST_REQUIREMENT},
+                 {'modName': 'TweeReplacer', 'version': '>=1.0.0'},
+                 {'modName': 'GameVersion', 'version': GAME_REQUIREMENT}]
+    return deps
+
+
+def adapter_dependencies(directory):
+    _, target, requirement, _ = ADAPTERS[directory]
     mouth = directory == 'mouth-compat-051213'
     deps = [{'modName': target, 'version': requirement}]
     if not mouth:
         ui_requirement = {'modhub-soft-wet': '>=4.2.0', 'smartphone-soft-wet': '>=3.0.2'}.get(directory, '>=3.0.0')
         deps.append({'modName': 'DoLGameUI', 'version': ui_requirement})
-    deps.append({'modName': 'GameVersion', 'version': '=0.5.12.13'})
+    deps.append({'modName': 'GameVersion', 'version': GAME_REQUIREMENT})
     if mouth:
         deps.append({'modName': 'maplebirch', 'version': '>=5.2.3 <6.0.0'})
+    return deps
+
+
+def adapter_policy(directory):
+    name, target, requirement, stem = ADAPTERS[directory]
+    mouth = directory == 'mouth-compat-051213'
+    deps = adapter_dependencies(directory)
     lists = {field: [] for field in ENTRY_FIELDS}
     lists.update(scriptFileList=[stem + '.js'], styleFileList=[] if mouth else [stem + '.css'], additionFile=['README.md', 'LICENSE'])
     suffix = requirement.removeprefix('>=').removeprefix('=') + ('-plus' if requirement.startswith('>=') else '')
@@ -262,7 +283,7 @@ def check_package(path, name):
     boot = json.loads(files['boot.json'])
     assert (boot['name'], boot['version']) == (name, version), 'Wrong Mod identity'
     assert path.name == f'{name}-{version}.mod.zip', 'Wrong ZIP filename'
-    deps = [{'modName': 'ModLoader', 'version': '>=2.100.0'}]
+    deps = player_dependencies(name)
     expected = {
         'index.js': ROOT / 'dist/framework' / directory / 'index.js',
         'README.md': ROOT / 'framework' / directory / 'README.md',
@@ -270,7 +291,6 @@ def check_package(path, name):
     }
     lists = {'scriptFileList': ['index.js'], 'styleFileList': [], 'tweeFileList': [], 'imgFileList': [], 'additionFile': ['README.md', 'LICENSE']}
     if name == 'DoLGameUI':
-        deps += [{'modName': 'StoneFreeHost', 'version': HOST_REQUIREMENT}, {'modName': 'TweeReplacer', 'version': '>=1.0.0'}, {'modName': 'GameVersion', 'version': '=0.5.12.13'}]
         lists.update(styleFileList=['style.css'], scriptFileList_inject_early=['shop-page-experiment.js', 'modhub-performance.js'])
         expected['style.css'] = ROOT / 'dist/framework/official-ui/style.css'
         expected['shop-page-experiment.js'] = ROOT / 'dist/shop-page-experiment.js'
