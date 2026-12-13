@@ -44,6 +44,28 @@ async function checkShortViewport(page: playwright.Page) {
   }
   await shop.evaluate(n => n.style.setProperty('--dgu-font-scale', '1.2'));
   await resize(390, 700, false);
+  await page.keyboard.press('Escape');
+  // Allow native Enter activation if focus leaks behind the sheet.
+  await shop.locator('.clothing-item a').evaluateAll(links=>links.forEach(link=>link.setAttribute('href','#catalog')));
+  await shop.evaluate(n=>n.addEventListener('click',e=>{if((e.target as HTMLElement).closest('a[href="#catalog"]'))e.preventDefault()}));
+  const third = shop.locator('.clothing-item a').nth(2);
+  await third.click();
+  await page.waitForFunction(() => document.querySelector('.clothing-details')?.matches(':popover-open'));
+  const close = drawer.locator('.dgshop-close-detail');
+  const active = (n: playwright.Locator) => n.evaluate(el => el === document.activeElement);
+  assert.ok(await active(close), 'narrow item opens with focus inside the detail sheet');
+  await page.keyboard.press('Shift+Tab');
+  assert.ok(await active(drawer.locator('.buy-buttons a')), 'backward Tab wraps to the last action');
+  await page.keyboard.press('Tab');
+  assert.ok(await active(close), 'forward Tab stays inside the sheet');
+  await page.keyboard.press('Tab');
+  assert.ok(await active(note), 'ordinary Tab still reaches native fields');
+  await page.keyboard.press('Enter');
+  assert.equal(await item.innerText(), await third.innerText(), 'Enter cannot select the next item behind the sheet');
+  await page.keyboard.press('Escape');
+  assert.ok(await active(third), 'the item that opened the sheet receives focus');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('.clothing-details')?.matches(':popover-open'));
   const selectedTitle = await item.innerText();
   await note.fill('example');
   await page.keyboard.press('Control+a');

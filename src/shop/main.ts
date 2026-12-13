@@ -54,7 +54,9 @@ export function startShop(root:Runtime,framework?:ShopFramework,pagePrefs:PagePr
  function detailToggle(){if(scope.active()&&detailPopover&&!detailPopover.matches(':popover-open')&&state.open)toggle(false)}
  function releasePopover(){const node=detailPopover;detailPopover=undefined;if(!node)return;node.removeEventListener('toggle',detailToggle);if(node.getAttribute('popover')!=='manual')return;try{if(node.matches(':popover-open'))node.hidePopover()}catch{/* Unsupported or already detached: removing our attribute still retires the top layer. */}finally{if(node.getAttribute('popover')==='manual')node.removeAttribute('popover')}}
  function syncBackdrop(){
-  const open=state.narrow&&state.open&&state.hasDetails;if(backdrop)backdrop.hidden=!open;
+  const open=state.narrow&&state.open&&state.hasDetails;
+  const entering=open&&backdrop?.hidden;
+  if(backdrop)backdrop.hidden=!open;
   if(detailPopover&&(detailPopover!==details||!state.narrow))releasePopover();
   const capable=!!details&&typeof details.showPopover==='function'&&!popoverUnavailable&&(!details.hasAttribute('popover')||details===detailPopover);
   if(detailPopover&&!capable)releasePopover();
@@ -63,6 +65,9 @@ export function startShop(root:Runtime,framework?:ShopFramework,pagePrefs:PagePr
    catch{popoverUnavailable=true;releasePopover()}
   }
   shop?.classList.toggle('dgshop-fixed-details',open&&(!capable||popoverUnavailable));
+  // A manual popover does not move focus. Preserve an editor on resize/reconciliation.
+  if(entering&&!details?.contains(document.activeElement)&&
+    (document.activeElement===document.body||catalog?.contains(document.activeElement)))close?.focus({preventScroll:true});
  }
  let viewport:ReturnType<typeof adaptiveViewport>|undefined;
  let settledListAnchor:ReturnType<typeof layoutAnchor>;
@@ -281,7 +286,17 @@ export function startShop(root:Runtime,framework?:ShopFramework,pagePrefs:PagePr
   schedule();
  }
  function quantity(event:Event){const input=event.target;if(!(input instanceof HTMLInputElement)||!input.matches('#buy-multiple-slider input[type=range]')||!shop?.contains(input)||!current())return;quantityCheck?.();quantityCheck=scope.timeout(()=>{quantityCheck=undefined;isolate('shop quantity quote',()=>source?.quantityChanged(input),recover)},0)}
- function escape(event:KeyboardEvent){
+ function detailKey(event:KeyboardEvent){
+  if(event.key==='Tab'&&state.narrow&&state.open&&state.hasDetails&&details?.contains(document.activeElement)&&
+    !event.defaultPrevented&&!event.isComposing&&!event.ctrlKey&&!event.altKey&&!event.metaKey&&current()){
+   const stops=[...details.querySelectorAll<HTMLElement>('button,a[href],input,select,textarea,[tabindex],[contenteditable="true"]')]
+    .filter(node=>node.tabIndex>=0&&!node.matches(':disabled')&&!node.closest('[inert]')&&node.getClientRects().length&&getComputedStyle(node).visibility==='visible');
+   const start=stops[0],end=stops.at(-1);
+   if(start&&end&&document.activeElement===(event.shiftKey?start:end)){
+    event.preventDefault();(event.shiftKey?end:start).focus();
+   }
+   return;
+  }
   // Leave composition cancellation and shortcuts to the editor that owns them.
   if(event.key!=='Escape'||event.defaultPrevented||event.isComposing||event.keyCode===229||
      event.ctrlKey||event.altKey||event.shiftKey||event.metaKey)return;
@@ -290,7 +305,7 @@ export function startShop(root:Runtime,framework?:ShopFramework,pagePrefs:PagePr
  const observer=new MutationObserver(records=>{if(!isolate('shop mutation',()=>fastPath(records),recover))schedule()});
  const discovery=new MutationObserver(()=>{if(document.querySelector('.passage #clothingShop-div')!==shop)schedule()});
  function setEnabled(value:boolean){if(!scope.active())return;failed=false;pagePrefs.set('shop',!!value);refresh();document.dispatchEvent(new Event('dol-ui-shop-change'))}
- document.addEventListener('input',quantity,true);document.addEventListener('change',quantity,true);document.addEventListener('click',click,true);document.addEventListener('keydown',escape);discovery.observe(document.body,{childList:true,subtree:true});refresh();
+ document.addEventListener('input',quantity,true);document.addEventListener('change',quantity,true);document.addEventListener('click',click,true);document.addEventListener('keydown',detailKey);discovery.observe(document.body,{childList:true,subtree:true});refresh();
 
  const updatePhoneLayout=()=>{if(host?.isConnected)scheduleResize()};
  document.addEventListener('dol-ui-font-scale-change',updatePhoneLayout);
@@ -298,5 +313,5 @@ export function startShop(root:Runtime,framework?:ShopFramework,pagePrefs:PagePr
  scope.own(()=>document.removeEventListener('scrollend',recordListPosition,true));
  scope.own(()=>document.removeEventListener('dol-ui-font-scale-change',updatePhoneLayout));
  scope.own(()=>observer.disconnect());scope.own(()=>discovery.disconnect());
- return {getDefaultGender:()=>state.defaultGender,setDefaultGender,getEnabled:()=>enabled()&&!failed,setEnabled,refresh,getLifecycleCounts:()=>({...counts}),destroy(){scope.dispose();document.removeEventListener('input',quantity,true);document.removeEventListener('change',quantity,true);document.removeEventListener('click',click,true);document.removeEventListener('keydown',escape);release();shop=null}};
+ return {getDefaultGender:()=>state.defaultGender,setDefaultGender,getEnabled:()=>enabled()&&!failed,setEnabled,refresh,getLifecycleCounts:()=>({...counts}),destroy(){scope.dispose();document.removeEventListener('input',quantity,true);document.removeEventListener('change',quantity,true);document.removeEventListener('click',click,true);document.removeEventListener('keydown',detailKey);release();shop=null}};
 }

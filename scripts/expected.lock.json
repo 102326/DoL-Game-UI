@@ -2410,8 +2410,8 @@
           "minimumAssertions": 1
         }
       ],
-      "sourceSha256": "22c8ccb451a50dfed0de78091e07cf924663de5cb26ada908005a8f25ba44f55",
-      "assertionSites": 105
+      "sourceSha256": "128b5bab4db4eaebb561f39992beb87a888db5e3d231472034033b93f7bfe5ae",
+      "assertionSites": 111
     },
     {
       "entry": "tests/shop-early-api.test.cjs",
