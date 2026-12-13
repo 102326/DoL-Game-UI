@@ -27,7 +27,8 @@ declare const observed:Array<{node:string}&MutationObserverInit>,closeReasons:Su
 function must<T>(value:T|null|undefined):T{if(value==null)throw Error('Missing runtime fixture value');return value;}
 
 const root=path.resolve(__dirname,'..');
-const coreVersion=fs.readFileSync(path.join(root,'src/main.ts'),'utf8').match(/runtime\.DoLGameUI\s*=\s*\{\s*version\s*:\s*['"]([^'"]+)/)?.[1];assert.ok(coreVersion,'Core version source');
+// Frozen standalone Core contract, independent of the player package under test.
+const coreVersion='2.7.0';
 const group=process.argv.find(a=>a.startsWith('--group='))?.split('=')[1]||'all';
 assert.ok(['all','identity','inspector','surfaces','compat'].includes(group),'Unknown runtime group');
 const uncaughtPageError=process.argv.includes('--uncaught-page-error');
@@ -46,8 +47,15 @@ const browser=await chromium.launch(require('./browser-options.cjs'));try{
  let p:playwright.Page;
  if(group==='identity'){
   p=await page('<html><body><div id="passages"></div></body></html>');
+  const announced=await p.evaluateHandle(()=>{
+   const versions:string[]=[];
+   document.addEventListener('dol-ui-runtime-ready',()=>versions.push(DoLGameUI.version));
+   return versions;
+  });
   await p.addStyleTag({content:read('dist/game-ui.css')});await p.addScriptTag({content:read('dist/game-ui.js')});await settle(p);
-  assert.equal(await p.evaluate(()=>DoLGameUI.version),coreVersion,'legacy Core identity; official wrapper is checked by framework-startup');checkpoint('core-identity');
+  assert.equal(await p.evaluate(()=>DoLGameUI.version),coreVersion,'legacy Core identity; official wrapper is checked by framework-startup');
+  assert.deepEqual(await announced.jsonValue(),[coreVersion],'legacy Core announces its own version exactly once');
+  checkpoint('core-identity');
   await p.evaluate(()=>DoLGameUI.destroy());assert.deepEqual(errors,[]);await p.close();
  }
 

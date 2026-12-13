@@ -1,5 +1,13 @@
 # Soft & Wet 开发交接
 
+## [#44](https://github.com/102326/DoL-Game-UI/issues/44) 首批修正 · 2026-12-14
+
+本地 `feature/44-ui-renewal` 从 `a2683a6` 开始，保留 CE 1.0.2 修订。正式 UI 从创建时就使用包版本，保证就绪事件和启动后回读一致。旧独立 Core 仍为 2.7.0。外观草稿未提交时页脚提示「尚未保存」，不改变保存时机。
+
+Windows 中性浏览器复现了两个旧行为。修正后，正式构建启动、Host 迟到与重挂、清理、旧 Core 身份与错误版本反例、框架与工具类型检查、预期清单校验通过。390 × 700 Chrome 从侧栏进入设置，确认关窗重开仍提示草稿、未应用刷新回原色、应用后刷新保留、恢复默认有效。未测游戏、Android 或新游戏版本。
+
+下一步按 #44 对照设置和悬浮入口原型，另在真实商店复核窄屏焦点。尚未定新版号或选定外形。以下为此前阶段交接。
+
 ## 5.0 正式版本号双包 · 家庭 Loader 接续（2026-11-26）
 
 草稿 [PR #43](https://github.com/102326/DoL-Game-UI/pull/43) 已快进至 `a8cbd6f5ba9d10daa49d6274f6e05d63142a2a51`。这个提交撤下两款浅色并修复 #240 的鼠标与键盘焦点区分，使用 RC 依赖。一次推送触发两项 pull_request 工作流。[标准 #320](https://github.com/102326/DoL-Game-UI/actions/runs/45744280902) 的 validate、证据回读与 moody-gate 全部成功；[研究 #241](https://github.com/102326/DoL-Game-UI/actions/runs/45744280947) 的 42 项受控检查包含 golden-spin-hub，证据回读成功。

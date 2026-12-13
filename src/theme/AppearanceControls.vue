@@ -55,6 +55,7 @@ const sampleStyle = computed(() => {
 });
 const dirty = computed(() => selection.value!==undefined || validatedFont.value !== props.appearance.font
  || colorRoles.some(role => draft.value.colors[role] !== props.appearance.colors[role]));
+defineExpose({dirty});
 const playerPresets = [{id:'graphite',label:'石墨灰'},{id:'slate',label:'青灰'}] as const;
 function setColor(role: ColorRole, value: string) {
  if (/^#[0-9a-f]{6}$/i.test(value)) draft.value.colors[role] = value.toLowerCase();

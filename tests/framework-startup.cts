@@ -27,6 +27,11 @@ const root=path.resolve(__dirname,'..');
   for(const mode of ['missing-any','healthy','disabled','late-host','wrong-host','missing-host','broken-init','host-stopped']){
    const page=await browser.newPage({viewport:{width:1363,height:876}}),errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+address.port);
    await page.evaluate(mode=>{if(mode==='missing-any')Object.defineProperty(AbortSignal,'any',{value:undefined,configurable:true});if(mode==='disabled')localStorage.setItem('DoLMidnightTheme.preferences.v1',JSON.stringify({enabled:false}));if(mode==='wrong-host')Object.assign(window,{DoLUiHost:{protocolVersion:'9',foreign:true}});if(mode==='broken-init')Object.assign(window,{DoLGameUI:{foreign:true}})},mode);
+   const announced=await page.evaluateHandle(()=>{
+    const versions:string[]=[];
+    document.addEventListener('dol-ui-runtime-ready',()=>versions.push(DoLGameUI.version));
+    return versions;
+   });
    const host=()=>page.addScriptTag({path:path.join(root,'dist/framework/host/index.js')}),ui=()=>page.addScriptTag({path:path.join(root,'dist/framework/official-ui/index.js')});
    await page.addStyleTag({path:path.join(root,'dist/framework/official-ui/style.css')});
    if(!['late-host','missing-host'].includes(mode))await host();await ui();
@@ -36,9 +41,28 @@ const root=path.resolve(__dirname,'..');
     else{await page.getByRole('button',{name:'关闭启动提示',exact:true}).click();assert.equal(await notice.count(),0);await page.evaluate(()=>document.dispatchEvent(new Event('stone-free-host-ready')));assert.equal(await notice.count(),0,'dismissed same reason must stay dismissed');if(mode==='wrong-host')assert.equal(await page.evaluate(()=>Reflect.get(DoLUiHost,'foreign')),true);if(mode==='broken-init')assert.equal(await page.evaluate(()=>Reflect.get(DoLGameUI,'foreign')),true);await page.evaluate(()=>StoneFree_official_ui.dispose());await page.close();caseCheckpoint(mode);continue}
    }
    assert.equal(await page.evaluate(()=>!!window.DoLUiHost),true,mode+': Host must start');
+   assert.deepEqual(await announced.jsonValue(),[version],mode+': synchronous consumers must see the product version exactly once');
    assert.equal(await page.evaluate(()=>DoLGameUI?.version),version);assert.equal(await page.locator('#dol-midnight-sidebar-button').count(),1);
    await page.evaluate(()=>DoLGameUI.openSettings());assert.equal(await page.locator('#dol-midnight-controls').evaluate(n=>n instanceof HTMLDialogElement&&n.open),true);assert.equal(await page.locator('#soft-wet-startup-notice').count(),0);
    if(mode==='healthy'){
+    const choose=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+    const footer=page.locator('.dmt-settings-footer [role=status]');
+    await choose('材质');
+    const initial=await page.getByLabel('界面底色',{exact:true}).inputValue();
+    await choose('青灰');
+    assert.match(await footer.innerText(),/尚未保存/);
+    await choose('取消试色');
+    assert.doesNotMatch(await footer.innerText(),/尚未保存/);
+    assert.equal(await page.getByLabel('界面底色',{exact:true}).inputValue(),initial);
+    await page.getByLabel('本机字体',{exact:true}).fill('Georgia');
+    assert.match(await footer.innerText(),/尚未保存/);
+    await choose('阅读');
+    assert.doesNotMatch(await footer.innerText(),/尚未保存/);
+    await choose('材质');
+    await choose('青灰');
+    await choose('应用并保存');
+    assert.match(await footer.innerText(),/已保存/);
+    await choose('阅读');
     const picker=page.getByLabel('选项文字对齐',{exact:true});await picker.click();assert.equal(await picker.evaluate(n=>n.matches(':open')),true);
     await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('[aria-label="选项文字对齐"]')?.matches(':open'),null,{timeout:2000});
     assert.equal(await page.locator('#dol-midnight-controls').evaluate(n=>n instanceof HTMLDialogElement&&n.open&&!n.hasAttribute('data-sf-leaving')),true,'picker Escape must not start closing its settings dialog');
@@ -65,6 +89,7 @@ const root=path.resolve(__dirname,'..');
     const notice=page.locator('#soft-wet-startup-notice');await notice.waitFor();assert.match(await notice.textContent()??'',/停止/);
     await page.evaluate(()=>StoneFree_host.installHost());
     await page.waitForFunction(()=>!document.getElementById('soft-wet-startup-notice'));
+    assert.deepEqual(await announced.jsonValue(),[version,version],'replacement announces its own product version once');
     assert.equal(await page.evaluate(()=>DoLGameUI.version),version);
     assert.equal(await page.evaluate(old=>{
      const current=DoLGameUI;

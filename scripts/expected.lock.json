@@ -1419,8 +1419,8 @@
           "minimumAssertions": 1
         }
       ],
-      "sourceSha256": "ad93e27eff92414ed4268f14e85708be0c883b1ad8f5af69b882ff469e6c02b6",
-      "assertionSites": 595
+      "sourceSha256": "211eae3ca25103f4f1413a3f504f9486bc8a0cf0f3eaa04afcc03128b439253e",
+      "assertionSites": 659
     },
     {
       "entry": "tests/framework.cjs",
@@ -2707,8 +2707,8 @@
           "minimumAssertions": 1
         }
       ],
-      "sourceSha256": "c42ebe4ce98fce58d0286baabdf84cf5f5927d354e249e954d534b3609c3d50d",
-      "assertionSites": 47,
+      "sourceSha256": "f824317595fb8c80339a0a7fc12056733cfe023e280b7000e71f270138fcbedd",
+      "assertionSites": 46,
       "evidence": "checkpoints"
     },
     {
@@ -2725,7 +2725,7 @@
           "minimumAssertions": 1
         }
       ],
-      "sourceSha256": "c42ebe4ce98fce58d0286baabdf84cf5f5927d354e249e954d534b3609c3d50d",
+      "sourceSha256": "f824317595fb8c80339a0a7fc12056733cfe023e280b7000e71f270138fcbedd",
       "assertionSites": 9,
       "evidence": "checkpoints"
     },
@@ -2755,8 +2755,8 @@
           "minimumAssertions": 1
         }
       ],
-      "sourceSha256": "c42ebe4ce98fce58d0286baabdf84cf5f5927d354e249e954d534b3609c3d50d",
-      "assertionSites": 51,
+      "sourceSha256": "f824317595fb8c80339a0a7fc12056733cfe023e280b7000e71f270138fcbedd",
+      "assertionSites": 50,
       "evidence": "checkpoints"
     },
     {
@@ -2802,8 +2802,8 @@
           "minimumAssertions": 1
         }
       ],
-      "sourceSha256": "c42ebe4ce98fce58d0286baabdf84cf5f5927d354e249e954d534b3609c3d50d",
-      "assertionSites": 42,
+      "sourceSha256": "f824317595fb8c80339a0a7fc12056733cfe023e280b7000e71f270138fcbedd",
+      "assertionSites": 41,
       "evidence": "checkpoints"
     },
     {

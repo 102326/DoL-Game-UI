@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed,onBeforeUnmount,onMounted,ref,watch} from 'vue';
+import {computed,onBeforeUnmount,onMounted,ref,useTemplateRef,watch} from 'vue';
 import type {PanelKind} from '../panels/main';
 import FloatingSettings from '../floating/Settings.vue';
 import GameButton from '../ui/GameButton.vue';
@@ -23,6 +23,7 @@ declare const __STONE_FREE_CONSUMER__:boolean;
 const official=(typeof __STONE_FREE_CONSUMER__!=='undefined'&&__STONE_FREE_CONSUMER__)||document.documentElement.hasAttribute('data-stone-free');
 // Approved material controls follow the existing official-consumer boundary.
 const category=ref<'reading'|'material'|'entry'|'pages'|'advanced'>('reading');
+const appearanceEditor=useTemplateRef<InstanceType<typeof AppearanceControls>>('appearanceEditor');
 const categories=[{id:'reading',label:'阅读'},{id:'material',label:'材质'},{id:'entry',label:'入口'},{id:'pages',label:'页面'},{id:'advanced',label:'高级'}] as const;
 // Private display choice: not a public preference/API or a responsive-mode truth.
 const layoutKey='DoLGameUI.settingsLayout.v1',savedLayout=ref<'horizontal'|'vertical'>('horizontal'),layoutMessage=ref('');
@@ -100,7 +101,7 @@ function inspectRuntime(){try{(window as Window & {DoLGameUI?:{ui?:Pick<UiApi,'o
      <p>当前主体材质默认使用完整表现。关闭动画或系统减少动态效果时，操作仍会立即完成。</p>
     </div>
     <SettingsPreview :state="state"/>
-    <AppearanceControls v-if="state.appearance" :appearance="state.appearance" :presets="state.themePresets" :preview-theme="state.previewTheme" :imported-name="state.importedFontName" :on-save-font="onSaveFont" @apply="onAppearance"/>
+    <AppearanceControls v-if="state.appearance" ref="appearanceEditor" :appearance="state.appearance" :presets="state.themePresets" :preview-theme="state.previewTheme" :imported-name="state.importedFontName" :on-save-font="onSaveFont" @apply="onAppearance"/>
    </section>
 
    <section v-else-if="category==='entry'" class="dmt-workspace-section" aria-labelledby="dmt-entry-heading">
@@ -205,7 +206,7 @@ function inspectRuntime(){try{(window as Window & {DoLGameUI?:{ui?:Pick<UiApi,'o
   <section class="dmt-setting-card"><h3>兼容回退</h3><p>关闭 Soft &amp; Wet 后返回原版界面；重新启用会恢复保留的页面与显示选择。游戏进度与模组配置不受影响。</p><div class="dmt-recovery cu:flex cu:flex-wrap cu:gap-2"><GameButton @click="onRecovery(false)">回退原版界面</GameButton><GameButton @click="onRecovery(true)">启用新版界面</GameButton></div></section>
   <details class="dmt-setting-card dmt-debug cu:md:col-span-2"><summary><strong>问题诊断</strong><span>仅排查问题时使用</span></summary><GameButton :disabled="!state.preferences.enabled" @click="inspectRuntime">Runtime Inspector</GameButton><p>只读查看能力、Adapter 和降级原因；可复制诊断。需要启用 Soft &amp; Wet。</p></details>
  </div>
- <footer class="dmt-settings-footer"><p role="status">{{layoutMessage||state.message}}</p></footer>
+ <footer class="dmt-settings-footer"><p role="status">{{appearanceEditor?.dirty ? '外观预览尚未保存，请点「应用并保存」。' : layoutMessage||state.message}}</p></footer>
 </template>
 
 <style src="./settings-workspace.css"></style>

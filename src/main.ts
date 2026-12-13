@@ -1,3 +1,4 @@
+import {version as productVersion} from '../package.json';
 import type {GameUiControls} from './runtime/game-controls';
 import {startFloatingTools} from './floating/main';
 import {isolate} from './runtime/presentation';
@@ -52,7 +53,10 @@ if(!runtime.DoLGameUI){
  start('DoLMidnightTheme',()=>startTheme(runtime,themePreferences,'modal',wardrobeFramework?.host));
  let floating:ReturnType<typeof startFloatingTools>|undefined;
  let uiRuntime:ReturnType<typeof createUiRuntime>|undefined;
- runtime.DoLGameUI={version:'2.7.0',openSettings:()=>runtime.DoLMidnightTheme?.openSettings(),
+ // The public identity must be final before adapters receive dol-ui-runtime-ready.
+ runtime.DoLGameUI={
+  version:typeof __STONE_FREE_CONSUMER__!=='undefined'&&__STONE_FREE_CONSUMER__ ? productVersion : '2.7.0',
+  openSettings:()=>runtime.DoLMidnightTheme?.openSettings(),
   wardrobe:runtime.DoLWardrobeUI?Object.freeze({apiVersion:1 as const,registerSlotMapping:runtime.DoLWardrobeUI.registerSlotMapping,getSlotSupport:runtime.DoLWardrobeUI.getSlotSupport}):undefined,
   getPreferences:()=>({...runtime.DoLMidnightTheme?.getPreferences(),enabled:isMasterEnabled(),
    ...Object.fromEntries(pageKeys.map(page=>[page+'Enabled',pageEnabled(runtime,page)]))}),
