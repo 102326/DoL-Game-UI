@@ -209,9 +209,9 @@ try {
  await hub.getByRole('button',{name:'隐藏工具'}).click();
  await hub.waitFor({state:'detached'});
  await launcher.click();await choose('快捷工具');
- await visibleHit(dialog.getByRole('button',{name:'找回悬浮球'}));
- await choose('找回悬浮球');
- assert.ok(await dialog.getByRole('checkbox',{name:'启用悬浮球'}).evaluate(n=>n===document.activeElement));
+ await visibleHit(dialog.getByRole('button',{name:'找回入口'}));
+ await choose('找回入口');
+ assert.ok(await dialog.getByRole('checkbox',{name:'启用快捷入口'}).evaluate(n=>n===document.activeElement));
  assert.equal(await hub.count(),1);assert.ok(await mode('列表').isChecked());
  await choose('页面与恢复');
  const recovery=dialog.getByText('切回原版或重新启用',{exact:true});
@@ -252,6 +252,7 @@ try {
  const embed=page.frameLocator('iframe[title="界面设置试用"]');
  await embed.getByRole('button',{name:'界面设置',exact:true}).click();
  await embed.getByRole('button',{name:'快捷工具',exact:true}).click();
+ await embed.getByRole('checkbox',{name:'使用贴边工具柄'}).uncheck();
  await embed.getByRole('radio',{name:'弧线抽屉'}).check();
  const originalDialog=await embed.locator('#dol-midnight-controls[open]').elementHandle();
  for(const [name,width,height] of [['小屏',320,568],['手机',390,700],['平板',768,1024],['旋转',1024,768],['桌面',1366,820]] as const){

@@ -1,5 +1,6 @@
 // Offline UI workbench only. No experiment switches in the shipped UI or its preferences.
 import './preview.mts';
+import {buildSync} from 'esbuild';
 import assert from 'node:assert/strict';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
@@ -13,6 +14,15 @@ const read=(file:string)=>readFileSync(join(dir,file),'utf8');
 const panel=normalizePath(join(root,'src/theme/SettingsPanel.vue'));
 const appearance=normalizePath(join(root,'src/theme/AppearanceControls.vue'));
 const floating=normalizePath(join(root,'src/floating/Settings.vue'));
+const hub=normalizePath(join(root,'framework/official-ui/hub.ts'));
+const edgeImport="import {edgeReview,selectEdge} from '/prototypes/renewal44/edge.ts';\n";
+function hubReview(source:string){
+  assert.ok(source.includes('const selected=toolLayout??p.mode;')&&source.includes('props:{host,toolLayout,'));
+  return edgeImport+source
+   .replace('const selected=toolLayout??p.mode;', "const selected=edgeReview.enabled?'edge':toolLayout??p.mode;")
+   .replace('props:{host,toolLayout,','props:{host,edge:edgeReview.enabled?edgeReview:undefined,toolLayout:edgeReview.enabled?undefined:toolLayout,')
+   .replace("const visual=isolate('Hub visual'", "if(edgeReview.enabled)return ()=>{};const visual=isolate('Hub visual'");
+}
 
 // Fail the preview build if an upstream control moves. Keep the actual bindings and draft owner.
 function between(source:string,start:string,end:string){
@@ -52,24 +62,31 @@ function toolReview(source:string){
   assert.ok(start>0&&source.includes('function selectLayout('));
   const toggle=between(source,'<label class="dgu-setting-row"><span>启用悬浮球','</label>')+'</label>';
   return source.slice(0,start).replace('<script setup lang="ts">',`<script setup lang="ts">
+${edgeImport}
 import ToolPicker from '/prototypes/renewal44/ToolPicker.vue';
 defineProps<{master:boolean}>();
-const toggleRow=ref<HTMLElement>();`)+`
+const toggleRow=ref<HTMLElement>();
+function resetEntry(){
+ if(edgeReview.enabled)document.dispatchEvent(new Event('dol-floating-reset'));
+ else api()?.resetPosition();
+}`)+`
 <template>
  <div class="lab-tools">
   <div ref="toggleRow" class="lab-tools-head">
-   ${toggle}
+   ${toggle.replaceAll('启用悬浮球','启用快捷入口')}
    <div v-if="master && p.hidden" class="lab-hidden">
-    <p>悬浮球已暂时隐藏。</p>
-    <GameButton @click="api()?.show();$nextTick(()=>toggleRow?.querySelector('input')?.focus())">{{p.enabled?'找回悬浮球':'启用并找回悬浮球'}}</GameButton>
+    <p>快捷入口已暂时隐藏。</p>
+    <GameButton @click="api()?.show();$nextTick(()=>toggleRow?.querySelector('input')?.focus())">{{p.enabled?'找回入口':'启用并找回入口'}}</GameButton>
    </div>
-   <p v-else>点按展开，拖动移位，靠边停靠。</p>
+   <p v-else>{{edgeReview.enabled?'点按开合，上下拖动，拖过中线换边。':'点按展开，拖动移位，靠边停靠。'}}</p>
+   <label class="dgu-setting-row"><span>使用贴边工具柄</span><input type="checkbox" :checked="edgeReview.enabled" @change="selectEdge('enabled',$event)"/></label>
+   <label v-if="edgeReview.enabled" class="dgu-setting-row"><span>允许内滑展开</span><input type="checkbox" :checked="edgeReview.swipe" @change="selectEdge('swipe',$event)"/></label>
   </div>
-  <ToolPicker :value="p.hubLayout ?? p.mode" @select="selectLayout"/>
+  <ToolPicker v-if="!edgeReview.enabled" :value="p.hubLayout ?? p.mode" @select="selectLayout"/>
   <div class="lab-location">
    <h3>显示与位置</h3>
-   <p role="status">{{!master?'当前使用原版界面。请先到「页面与恢复」重新启用新版界面。':!p.enabled||p.hidden?'位置和展开方式已保留。':'关闭设置后可在原位置使用悬浮球。'}}</p>
-   <GameButton :disabled="!master || p.hidden || !p.enabled" @click="api()?.resetPosition()">恢复默认位置</GameButton>
+   <p role="status">{{!master?'当前使用原版界面。请先到「页面与恢复」重新启用新版界面。':!p.enabled||p.hidden?'位置和展开方式已保留。':'两种入口分别记住位置。隐藏后可在这里找回。'}}</p>
+   <GameButton :disabled="!master || p.hidden || !p.enabled" @click="resetEntry">恢复默认位置</GameButton>
   </div>
  </div>
 </template>`;
@@ -181,6 +198,7 @@ async function bundle(entry:string){
       if(normalizePath(id)===panel)return arrange(code);
       if(normalizePath(id)===appearance)return appearanceReview();
       if(normalizePath(id)===floating)return toolReview(code);
+      if(normalizePath(id)===hub)return hubReview(code);
     }},vue(),tailwindcss()],
     define:{__STONE_FREE_CONSUMER__:true,__OFFICIAL_PRISM_ONLY__:true,
       'process.env.NODE_ENV':'"production"',__VUE_OPTIONS_API__:false,
@@ -209,9 +227,21 @@ const page=`<!doctype html><html lang="zh-CN" data-stone-free data-reading-lab>
 <div id="overlayButtons"></div>
 </article></div></main>
 ${host}<script>window.DoLUiHost.sceneReady()</script>${ui}
-<style>${read('live.css')}</style>
+<style>${read('live.css')}${read('controls.css')}</style>
 </body></html>`;
 mkdirSync(output,{recursive:true});
 writeFileSync(join(output,'live.html'),page);
+const shop=buildSync({entryPoints:[join(dir,'shop.ts')],bundle:true,format:'iife',write:false,target:'es2022'}).outputFiles[0]!.text;
+const scene=between(page,'<main id="story">','</main>')+'</main>';
+writeFileSync(join(output,'shop.html'),page.replace(scene,()=>`
+<main id="story"><div id="passages"><article class="passage" data-passage="Clothing Shop" id="review-shop">
+ <header><strong>海岸衣铺</strong><small>模拟选购</small><div id="overlayButtons"></div></header>
+ <div id="clothingShop-div"><div id="clothes-list">
+  <div class="optionsBar"><div class="searchGroup"><label class="searchBar"><input type="text" id="textbox--shopnamefiltertextbox" aria-label="搜索服装" placeholder="搜索服装，例如夹克"></label></div><span role="status" id="shop-message"></span></div>
+  <div id="shop-list-pages"></div>
+  <div class="clothing-details"><section class="review-description"></section><div class="buy-buttons"></div></div>
+ </div></div>
+</article></div></main>
+<script>${shop}</script>`));
 writeFileSync(join(output,'sizes.html'),read('sizes.html'));
-console.log('Wrote tests/artifacts/renewal44/{live,sizes}.html');
+console.log('Wrote tests/artifacts/renewal44/{live,shop,sizes}.html');

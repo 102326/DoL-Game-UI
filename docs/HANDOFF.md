@@ -1,5 +1,15 @@
 # Soft & Wet 开发交接
 
+## [#44](https://github.com/102326/DoL-Game-UI/issues/44) · 贴边工具柄 B、公共控件与服装店 · 2026-12-14
+
+运行 `node prototypes/renewal44/live.mts`，用 Chrome 打开 `tests/artifacts/renewal44/sizes.html`。选「设置」或「服装店」体验新版 B，「入口 A/B」留作早期对照。两个试用场景独立加载。直接打开 `live.html` 可对照旧入口，在「界面设置 → 快捷工具」切换。
+
+- 试用页在现有 MotionHub 上启用 B，沿用工具调用、隐藏、找回和卸载。柄宽 24px，点击区域 44 × 84px。点按或向内轻扫展开，上下拖动定位，拖过中线换边。方向键也能移动，Escape 收回。B 的位置和内滑偏好单存，恢复位置只改当前入口。正式默认及四种旧布局保留。
+- 设置与商店一起对照主操作、选中、禁用和键盘焦点。服装店接真实 UI 适配器，样衣、搜索结果和交易响应来自离线样例。宽屏右栏，窄屏下抽屉。试第 3 件商品，按 Tab、Enter 应改变当前配色，Escape 回到第 3 件。
+- Windows 独立 Chrome 运行 `node prototypes/renewal44/live-check.mts`（设置 REVIEW_TTF 可试本地字体）与 `node prototypes/renewal44/edge-shop-check.mts`。检查拖动取消、换边和重载、隐藏找回、矮屏滚动，商店搜索、换色、模拟试穿和购买、缺货、双向 Tab 和回焦，以及 120% 字号和按钮下的缩窗、旋转与宽屏连续选购。
+
+本轮触控用 Chromium 模拟。尚待真实 Loader 的商品节点替换和交易、Android 边缘手势及真人体验，0.5.13.x 和 0.5.14.x 仍需按构建分别核实。新样式只在工作台可见，未切换发行版。
+
 ## [#44](https://github.com/102326/DoL-Game-UI/issues/44) · 设置与入口联合评审 · 2026-12-14
 
 从 `a27208f` 接续。运行 `node prototypes/renewal44/live.mts`，打开 `tests/artifacts/renewal44/sizes.html`。选「设置」试四页真实控件，选「入口 A/B」在同尺寸的两份中性场景里分别操作。对比页的工具调用仅演示导航，未接管正式 Hub。底稿与偏好保留在各自的本地试样中。

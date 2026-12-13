@@ -1,0 +1,114 @@
+/* Scoped to the workbench. No selectors against adjacent mods. */
+html[data-reading-lab]{
+ --review-accent:color-mix(in srgb,var(--dgu-accent,#acd7e3) 35%,#97dcf5);
+ --review-ink:var(--dgu-text,#e9eff2);
+ --review-rule:color-mix(in srgb,var(--review-ink) 12%,transparent);
+ --review-tint:color-mix(in srgb,var(--review-accent) 12%,transparent);
+ --review-panel:var(--dgu-surface,#22272e);
+}
+html[data-reading-lab] :is(#dol-midnight-controls,#review-shop,.sf-motion-hub[data-edge-side]){
+ :is(button,a,input,select,summary):focus-visible{outline:2px solid var(--review-accent)!important;outline-offset:2px}
+ button:disabled{opacity:.52;cursor:not-allowed}
+ button:enabled:hover{border-color:var(--review-accent)}
+ :is(button:enabled,a):active{box-shadow:inset 0 0 0 2px var(--review-accent)}
+ input[aria-invalid=true]{border-color:#f6a496}
+ input[aria-invalid=true]:focus-visible{outline-color:#f6a496!important}
+}
+html[data-reading-lab] #dol-midnight-controls .lab-picker label:has(:checked){
+ border-color:transparent;background:var(--review-tint);color:var(--review-ink)
+}
+html[data-reading-lab] #dol-midnight-controls .lab-picker label:has(:checked)::after{background:var(--review-accent)}
+html[data-reading-lab] #dol-midnight-controls .lab-picker label:has(:focus-visible){outline-color:var(--review-accent)}
+html[data-stone-free][data-reading-lab] .sf-motion-hub[data-edge-side]{
+ .sf-motion-ball{height:84px;width:44px;min-width:44px;border-radius:0;background:none;border:0;box-shadow:none;backdrop-filter:none;transition:none;z-index:2}
+ .sf-motion-ball::before,.sf-motion-rail{display:none}
+ .sf-motion-ball span{
+  display:flex;align-items:center;flex-direction:column;justify-content:center;gap:10px;
+  position:absolute;inset:0 0 0 auto;width:24px;border:1px solid var(--review-rule);
+  background:linear-gradient(150deg,var(--review-tint),transparent),var(--review-panel);
+  color:var(--review-accent);border-radius:14px 0 0 14px;transform:none;pointer-events:none
+ }
+ .sf-motion-ball span svg{width:20px;height:20px;fill:currentColor}
+ .sf-motion-ball span::after{content:'';width:3px;height:18px;border-radius:3px;background:currentColor}
+ .sf-motion-ball.is-open span::after{width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;background:none;transform:rotate(-45deg)}
+ .sf-motion-orbit.is-grid{
+  padding:4px 44px 4px 5px;display:flex;flex-direction:column;gap:2px;
+  border:1px solid var(--review-rule);border-radius:16px 0 0 16px;
+  background:var(--review-panel);color:var(--review-ink);transition:none;box-shadow:0 6px 18px #0003;scrollbar-width:thin;
+ }
+ .sf-motion-orbit.is-grid :is(.sf-motion-petal,.sf-edge-hide){
+  display:flex;align-items:center;justify-content:flex-start;flex:none;text-align:left;
+  height:48px;min-height:48px!important;padding:0 5px!important;white-space:nowrap;flex-flow:row nowrap!important;gap:7px!important;transform:none;transition:none;animation:none;
+  border:0;background:none;border-radius:8px;box-shadow:none;backdrop-filter:none;font-size:14px;color:inherit;
+ }
+ .sf-motion-orbit.is-grid.is-expanded{pointer-events:auto;overscroll-behavior:contain}
+ .sf-motion-orbit.is-grid .sf-motion-tool-icon{width:20px;height:20px;color:var(--review-accent);flex:none}
+ .sf-motion-orbit.is-grid :is(.sf-motion-petal,.sf-edge-hide):hover{background:var(--review-tint)}
+ .sf-motion-orbit.is-grid .sf-edge-hide{border-top:1px solid var(--review-rule);border-radius:0;justify-content:center;font-size:13px}
+ .sf-motion-orbit.is-grid .sf-motion-tool-label{white-space:nowrap;flex:1 1 0!important;width:auto!important;text-align:left;font-size:14px}
+ &[data-edge-side=left]{
+  .sf-motion-ball span{inset:0 auto 0 0;border-radius:0 14px 14px 0}
+  .sf-motion-ball.is-open span::after{transform:rotate(135deg)}
+  .sf-motion-orbit.is-grid{border-radius:0 16px 16px 0;padding-inline:44px 5px}
+ }
+}
+html[data-reading-lab] #story:has(#review-shop){margin:0!important}
+html[data-reading-lab] #review-shop{
+ max-width:1080px;margin:auto;padding:6px 16px 12px;color:var(--review-ink);font-size:calc(16px * var(--dgu-font-scale,1));
+ :is(input,button,select,a){font:inherit;box-sizing:border-box;min-height:44px}
+ :is(input,button,select){padding:7px 12px;border:1px solid var(--review-rule);border-radius:10px;background:var(--review-panel);color:inherit}
+ button{cursor:pointer;min-height:max(44px,calc(44px * var(--dgu-button-scale,1)))}
+ .review-response:empty{display:none}
+ .searchBar input::placeholder{color:color-mix(in srgb,var(--review-ink) 72%,transparent)}
+ >header{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+ >header small{color:#b1bec7}
+ #overlayButtons{margin:0 0 0 auto;padding:0;display:flex;gap:0}
+ #overlayButtons button{min-height:44px;margin:0;padding:4px 10px}
+ .dgshop-content:not(.dgshop-narrow) .dgshop-layout{height:calc(100dvh - 200px)}
+ .dgshop-detail-body{padding:10px}
+
+ #overlayButtons::before{display:none}
+ .dgshop-native-header:not(:has(*)){display:none}
+ .dgshop-narrow #clothes-list{grid-template-rows:0 auto auto}
+ .dgshop-content:not(.dgshop-narrow) #clothes-list{grid-template-rows:0 auto minmax(0,1fr)}
+ #shop-message:empty{display:none}
+ .dgshop-host{background:none;box-shadow:none;padding:0 0 10px;border:none;margin:0 0 12px;border-bottom:1px solid var(--review-rule);border-radius:0}
+ .dgshop-host h2{font-size:calc(20px * var(--dgu-font-scale,1));margin:0}
+ .dgshop-catalog{padding-inline:4px}
+ .dgshop-catalog .clothing-item{min-height:0;display:block;width:100%;margin:0;padding:0;border-radius:0;border:none;border-bottom:1px solid var(--review-rule);background:none;box-shadow:none}
+ .dgshop-catalog .clothing-item[hidden]{display:none}
+ .dgshop-catalog .clothing-name{padding:0;display:block}
+ .clothing-name a{display:flex;align-items:center;gap:12px;padding:7px 10px;text-decoration:none;color:inherit;border-radius:12px}
+ .clothing-name svg{width:52px;height:52px;flex:none}
+ .clothing-price{margin-left:auto;font-variant-numeric:tabular-nums}
+ .dgshop-catalog .dgshop-selected .clothing-name a,.clothing-name a:hover{background:var(--review-tint)}
+ .dgshop-selected a::before{content:'';width:4px;height:26px;background:var(--review-accent);border-radius:3px;position:absolute;left:0}
+ .clothing-details{box-sizing:border-box;background:var(--review-panel);color:var(--review-ink);border:1px solid var(--review-rule);border-radius:16px}
+ .review-description{padding:6px}
+ .clothing-details.dgshop-detail-open{height:auto;max-height:calc(100dvh - 24px)}
+ .clothing-details .clothing-colours-div{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .clothing-details .colour-button{justify-content:start}
+ .clothing-details .colour-button[aria-pressed=true]::after{margin-left:auto}
+ .review-description h3{font-size:1.32em;margin:6px 0}
+ .review-description p{margin:8px 0}
+ .review-garment{text-align:center;background:radial-gradient(ellipse,var(--review-tint),transparent 70%)}
+ .review-garment svg{height:clamp(100px,21dvh,210px);max-width:100%}
+ [role=group]{display:flex;flex-wrap:wrap;gap:6px}
+ .colour-button{display:flex;align-items:center;gap:6px;width:auto;padding:6px 8px}
+ .colour-button::before{content:'';background:var(--fabric);width:18px;height:18px;border-radius:50%}
+ .colour-button[aria-pressed=true]{background:var(--review-tint);border-color:var(--review-accent)}
+ .colour-button[aria-pressed=true]::after{content:'✓';color:var(--review-accent)}
+ .dgshop-purchase{background:none;border-top:1px solid var(--review-rule)}
+ .dgshop-purchase .buy-buttons{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:8px}
+ .review-response,#shop-message{color:var(--review-accent);font-size:.94em}
+ .dgshop-browse-tools .optionsBar{background:none;border:none;padding:0}
+ .dgshop-browse-tools .searchBar{display:block;width:100%}
+ .dgshop-close-detail{margin:8px 12px 0}
+}
+html[data-reading-lab] :is(#review-shop [data-order]:enabled,#dol-midnight-controls .sw-appearance-actions button:first-child:enabled){
+ background:var(--review-accent)!important;color:var(--dgu-on-accent,#121c23)!important;font-weight:600;border:none
+}
+@media(max-width:560px){
+ html[data-reading-lab] #review-shop{padding:8px; font-size:calc(15px * var(--dgu-font-scale,1))}
+ html[data-reading-lab] #review-shop .review-garment svg{height:16dvh}
+}

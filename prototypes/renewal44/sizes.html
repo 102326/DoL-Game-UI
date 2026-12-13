@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Soft &amp; Wet · 设置和快捷入口对照</title>
+<title>Soft &amp; Wet · 快捷工具与服装店</title>
 <style>
  *{box-sizing:border-box}
  body{margin:0;background:#101419;color:#edf3f6;font:15px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif}
@@ -25,6 +25,7 @@
  <strong>Soft &amp; Wet</strong>
  <nav aria-label="试用内容">
   <button id="settings">设置</button>
+  <button id="shop">服装店</button>
   <button id="compare">入口 A/B</button>
  </nav>
  <nav aria-label="预览尺寸">
@@ -39,34 +40,37 @@
 <main>
  <output aria-live="polite"></output>
  <div id="stage">
-  <div><iframe title="界面设置试用" src="live.html"></iframe></div>
+  <div><iframe title="界面设置试用" src="live.html?edge"></iframe></div>
   <div hidden><iframe title="A 自由悬浮" src="review.html?entry=A"></iframe></div>
   <div hidden><iframe title="B 贴边工具柄" src="review.html?entry=B"></iframe></div>
+  <div hidden><iframe title="服装店试用" src="shop.html?edge"></iframe></div>
  </div>
 </main>
 <script>
  const frames=document.querySelectorAll('iframe');
  let width=390,height=700;
  function fit(){
-  const compare=location.hash==='#compare';
+  const compare=location.hash==='#compare', shop=location.hash==='#shop';
+  document.getElementById('shop').setAttribute('aria-pressed',String(shop));
   document.getElementById('compare').setAttribute('aria-pressed',String(compare));
-  document.getElementById('settings').setAttribute('aria-pressed',String(!compare));
-  document.querySelector('header a').href=compare?'review.html':'live.html';
+  document.getElementById('settings').setAttribute('aria-pressed',String(!compare&&!shop));
+  document.querySelector('header a').href=compare?'review.html':shop?'shop.html?edge':'live.html?edge';
   const room=Math.max(320,innerHeight-document.querySelector('header').offsetHeight-66);
   const space=document.documentElement.clientWidth-12;
   const slot=compare&&space>=640?(space-14)/2:space;
   const scale=Math.min(1,slot/width,room/height);
   frames.forEach((frame,index)=>{
    const screenBox=frame.parentElement;
-   screenBox.hidden=compare?index===0:index!==0;
+   screenBox.hidden=compare?index!==1&&index!==2:index!==(shop?3:0);
    if(screenBox.hidden)return;
    frame.width=width;frame.height=height;
    frame.style.transform='scale('+scale+')';
    screenBox.style.width=width*scale+'px';screenBox.style.height=height*scale+'px';
   });
   document.querySelector('output').textContent=width+' × '+height+'　·　预览比例 '+Math.round(100*scale)+'%'+
-   (compare?'　·　两边都能点按或拖动，B 也能向内轻扫':'');
+   (compare?'　·　早期方案对照，改进版 B 请在设置或服装店试用':shop?'　·　模拟试穿和购买，不影响游戏':'　·　试用 B · 点按展开，上下拖动，拖过中线换边');
  }
+ document.getElementById('shop').onclick=()=>location.hash='shop';
  document.getElementById('settings').onclick=()=>location.hash='settings';
  document.getElementById('compare').onclick=()=>location.hash='compare';
  addEventListener('hashchange',fit);
