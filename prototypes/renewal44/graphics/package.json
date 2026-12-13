@@ -1,0 +1,1 @@
+{"name":"renewal44-graphics","private":true,"type":"module","scripts":{"build":"node build.mts","check":"node check.mts"},"dependencies":{"pixi.js":"8.23.0"}}

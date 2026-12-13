@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soft & Wet · 材质观测台</title>
+<style>
+/*WEATHER*/
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ice:#a5ebd9;--line:#e7f6ff22;--muted:#9daabc}
+body{margin:0;background:radial-gradient(ellipse at 52% 12%,#15212f,#090e16 72%);color:#f8fafc;min-height:100vh;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+main{width:min(94%,1100px);margin:auto;padding:24px 0 36px}
+body.multi main{width:min(96%,1920px)}
+header,nav,.row,footer,figcaption,.options{display:flex;align-items:center;gap:12px}
+header,nav,footer,figcaption,.row{justify-content:space-between}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}
+.logo{display:flex;gap:13px;align-items:center;font-size:19px;font-weight:600}
+small,.sub,footer{color:var(--muted);font-size:13px}
+.eyebrow{color:var(--ice);font:12px monospace;letter-spacing:.15em}
+nav{margin:20px 0 14px;flex-wrap:wrap}
+button{color:#bdc8d6;background:none;border:1px solid transparent;padding:0 17px;min-height:44px;font:inherit;cursor:pointer;border-radius:10px}
+button:hover{color:white;background:#ffffff0d}
+button:focus-visible{outline:2px solid var(--ice)}
+button[aria-pressed=true]{background:#283848;color:#fff;border-color:#d5efff38}
+#scenes button[aria-pressed=true]{color:var(--ice);background:#a5ebd912;border-color:#a5ebd959}
+.options{gap:3px}
+#views{display:grid;gap:14px}
+.multi #views{grid-template-columns:repeat(3,minmax(0,1fr))}
+figure{margin:0;min-width:0}
+.stage{aspect-ratio:16/9;overflow:hidden;background:#0e1722;border-radius:16px;box-shadow:0 15px 42px #02081477;position:relative;isolation:isolate}
+.stage::after{position:absolute;content:"";inset:0;border-radius:inherit;border:1px solid #d1eeff26;pointer-events:none}
+.screen{width:960px;height:540px;position:absolute;transform-origin:0 0;left:0;top:0}
+canvas,section{position:absolute;inset:0}
+figcaption{padding:13px 2px 0;font-size:14px}
+figcaption strong{color:var(--ice)}
+.panel{position:absolute;left:248px;top:137px;width:464px;font-size:20px;text-shadow:0 2px 4px #06101a55;user-select:none}
+.panel h2{font-weight:500;letter-spacing:.04em;font-size:35px;margin:7px 0 0}
+.panel p{color:#e0ecff;font-size:17px;margin:0 0 21px}
+.panel .row{margin:19px 0}
+.panel .eyebrow{font-size:14px}
+.track{height:6px;border-radius:8px;background:#dbeaff38}
+.track b{display:block;background:var(--ice);height:6px;border-radius:8px;position:relative}
+.track b:after{content:"";width:16px;height:16px;background:white;border-radius:50%;position:absolute;right:-8px;top:-5px;box-shadow:0 0 18px #8dffed}
+.toggle{width:48px;border-radius:20px;background:var(--ice);height:26px;padding:4px}
+.toggle:after{content:"";display:block;width:18px;height:18px;border-radius:50%;background:#12263c;margin-left:auto}
+.transport{display:flex;align-items:center;gap:14px;margin-top:22px;border-block:1px solid var(--line);padding:12px 0}
+.transport button{border:1px solid var(--line);min-width:103px;color:var(--ice)}
+#time{font:14px monospace;white-space:nowrap}
+#hint{flex:1;color:#c2cfe1;text-align:right}
+footer{margin-top:14px;flex-wrap:wrap}
+.error{font-size:26px;position:absolute;inset:30% 5%;text-align:center;color:#ffcab9;background:#281b21;padding:20px;overflow:auto}
+@media(max-width:970px){.multi #views{grid-template-columns:1fr}main{padding:12px 0}nav{margin:12px 0}.options{flex-wrap:wrap}button{font-size:14px;padding:0 11px}.transport{flex-wrap:wrap;gap:9px}#hint{min-width:100%;text-align:left}.logo{font-size:16px}.sub{display:none}}
+@media(max-width:520px){button{font-size:13px;padding:0 8px}header>.eyebrow{display:none}figcaption,small{font-size:12px}.stage{border-radius:10px}}
+</style>
+<main>
+<header><div class="logo"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#a5ebd9" stroke-width="1.7"><path d="M18 2 33 18 18 34 3 18Z M18 10 25.5 18 18 26 10.5 18Z"/></svg>Soft & Wet <span class="sub">/</span> 材质观测台</div><span class="eyebrow">44　/　MATERIAL STUDIES</span></header>
+<nav aria-label="场景与渲染方式">
+<div class="options" id="scenes"><button>雨夜湿玻璃</button><button>血月云海</button><button>流光亚克力</button></div>
+<div class="options" id="modes"><button>A　2D</button><button>B　PixiJS</button><button>C　原生 GL</button><button>并排对照</button></div>
+</nav>
+<div id="views"></div>
+<div class="transport"><button id="play">Ⅱ　暂停</button><button id="step">单步前进</button><span id="time"></span><span id="hint"></span></div>
+<footer><span id="detail"></span><span>960 × 540　·　离线独立场景</span></footer>
+</main>
+<template id="panel">
+<div class="panel">
+<div class="eyebrow">SOFT & WET　 /　 03</div>
+<h2>环境光效</h2>
+<p>随时间与天气变化，让光线轻轻掠过面板。</p>
+<div class="row"><span>玻璃通透度</span><span>68%</span></div>
+<div class="track"><b style="width:68%"></b></div>
+<div class="row"><span>边缘微光</span><span class="toggle"></span></div>
+</div>
+</template>
+<script>/*APP*/</script></html>
