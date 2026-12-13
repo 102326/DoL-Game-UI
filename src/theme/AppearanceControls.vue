@@ -1,51 +1,14 @@
 <script setup lang="ts">
-import {computed, onBeforeUnmount, ref, shallowRef, watch} from 'vue';
+import {computed} from 'vue';
 import GameButton from '../ui/GameButton.vue';
-import {appearanceFont, appearancePalette, colorDefaults, colorRoles, emptyAppearance, fontPattern, readAppearance, type Appearance, type ColorRole} from './appearance';
+import {appearanceFont, appearancePalette, colorDefaults, colorRoles, type Appearance, type ColorRole} from './appearance';
+import {importedFamily} from './local-font';
+import type {useAppearanceDraft} from './appearance-draft';
 
-import {decodeLocalFont, importedFamily} from './local-font';
-const props = defineProps<{appearance: Appearance;previewTheme?:typeof appearancePalette;presets?:Readonly<Record<string,Appearance['colors']>>;importedName?:string;onSaveFont?:(file:File|null)=>Promise<void>}>();
-const emit = defineEmits<{apply: [appearance: Appearance]}>();
-const draft = ref(readAppearance(props.appearance));
-const selection = shallowRef<File|null>();
-const preview = shallowRef<FontFace>();
-const loading = ref(false), saving = ref(false), notice = ref('');
-let generation = 0;
-function clearSelection() {
- generation++;
- if(preview.value)document.fonts.delete(preview.value);
- preview.value=undefined;selection.value=undefined;loading.value=false;notice.value='';
-}
-onBeforeUnmount(clearSelection);
-async function selectFile(event: Event) {
- const input=event.currentTarget as HTMLInputElement;
- const file=input.files?.[0]; input.value='';
- if(!file)return;
- clearSelection();const ticket=generation;
- loading.value=true;
- try {
-  const face=await decodeLocalFont(file,'SoftWet TTF Preview');
-  if(ticket!==generation)return;
-  document.fonts.add(face);preview.value=face;selection.value=file;
- } catch(error) {
-  if(ticket===generation)notice.value=error instanceof Error?error.message:'无法预览字体。';
- } finally {if(ticket===generation)loading.value=false}
-}
-function cancelDraft(){clearSelection();draft.value=readAppearance(props.appearance)}
-async function applyDraft(reset=false) {
- const value=reset?emptyAppearance():readAppearance(draft.value);
- const file=reset?null:selection.value;
- saving.value=true;notice.value='';
- try {
-  if(file!==undefined && props.onSaveFont)await props.onSaveFont(file);
-  emit('apply',value);clearSelection();draft.value=value;
- } catch {notice.value='字体未保存。请检查本地存储空间和浏览器权限后重试。'}
- finally {saving.value=false}
-}
-watch(() => props.appearance, value => {draft.value = readAppearance(value)});
+const props = defineProps<{editor:ReturnType<typeof useAppearanceDraft>;previewTheme?:typeof appearancePalette;presets?:Readonly<Record<string,Appearance['colors']>>;importedName?:string;onSaveFont?:(file:File|null)=>Promise<void>}>();
+const {draft,selection,preview,loading,saving,notice,clearSelection,selectFile,
+ cancelDraft,applyDraft,validatedFont,fontValid,dirty}=props.editor;
 const labels: Record<ColorRole, string> = {background:'界面底色',panel:'面板',text:'主要文字',muted:'次要文字',accent:'强调色'};
-const validatedFont = computed(() => draft.value.font.trim());
-const fontValid = computed(() => !validatedFont.value || fontPattern.test(validatedFont.value));
 const sample = computed(() => (props.previewTheme??appearancePalette)(draft.value.colors));
 const sampleStyle = computed(() => {
  const p = sample.value.palette;
@@ -53,9 +16,6 @@ const sampleStyle = computed(() => {
   '--sample-accent':p.accent,'--sample-on-accent':p.onAccent,'--sample-error':p.error??'#ffb0b0',
   fontFamily:(preview.value ? '"SoftWet TTF Preview", ' : selection.value!==null && props.importedName ? `"${importedFamily}", ` : '')+appearanceFont(fontValid.value ? validatedFont.value : '')};
 });
-const dirty = computed(() => selection.value!==undefined || validatedFont.value !== props.appearance.font
- || colorRoles.some(role => draft.value.colors[role] !== props.appearance.colors[role]));
-defineExpose({dirty});
 const playerPresets = [{id:'graphite',label:'石墨灰'},{id:'slate',label:'青灰'}] as const;
 function setColor(role: ColorRole, value: string) {
  if (/^#[0-9a-f]{6}$/i.test(value)) draft.value.colors[role] = value.toLowerCase();

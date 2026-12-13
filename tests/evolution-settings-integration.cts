@@ -24,7 +24,7 @@ async function verifySettingsIntegration(browser:playwright.Browser,{baseline=fa
  const revision='34f4217e8e3278b44623bf20e9df692a771f6f90',files=['src/theme/controller.ts','src/theme/SettingsPanel.vue','src/ui/source-motion.ts'];
  const old=baseline?Object.fromEntries(files.map(f=>[f,cp.execFileSync('git',['show',revision+':'+f],{encoding:'utf8'})])):{};
  const {createServer}=await import('vite'),vue=(await import('@vitejs/plugin-vue')).default;
- const server=await createServer({configFile:false,plugins:[vue(),{name:'settings-integration-source',enforce:'pre',load(id){const f=files.find(f=>id.replaceAll('\\','/').endsWith('/'+f));if(f&&baseline)return old[f]},configureServer(s){s.middlewares.use('/__neutral_integration__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<!doctype html><html data-stone-free><body></body></html>')});s.middlewares.use('/__settings_integration__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end(`<!doctype html><html data-stone-free><body><button id="native">Native page action</button><script type="module">(${setupFixture.toString()})()</script></body></html>`)})}}],server:{host:'127.0.0.1',port:0},logLevel:'error'});
+ const server=await createServer({configFile:false,optimizeDeps:{entries:['src/theme/controller.ts']},plugins:[vue(),{name:'settings-integration-source',enforce:'pre',load(id){const f=files.find(f=>id.replaceAll('\\','/').endsWith('/'+f));if(f&&baseline)return old[f]},configureServer(s){s.middlewares.use('/__neutral_integration__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end('<!doctype html><html data-stone-free><body></body></html>')});s.middlewares.use('/__settings_integration__',(_q,r)=>{r.setHeader('Content-Type','text/html');r.end(`<!doctype html><html data-stone-free><body><button id="native">Native page action</button><script type="module">(${setupFixture.toString()})()</script></body></html>`)})}}],server:{host:'127.0.0.1',port:0},logLevel:'error'});
  const checks:Array<{name:string;status:'PASS'|'FAIL';detail?:unknown;error?:string;errors?:string[]}>=[],failures:Array<{name:string;status:'FAIL';error:string;errors:string[]}>=[],out=path.resolve('tests/artifacts/evolution/settings-integration-'+Date.now());fs.mkdirSync(out,{recursive:true});let page:playwright.Page;
  const check=async(name:string,fn:()=>Promise<unknown>)=>{const errors:string[]=[];page=await browser.newPage({viewport:{width:1280,height:900}});const address=must(must(server.httpServer).address());if(typeof address==='string')throw Error('Expected TCP settings address');page.on('pageerror',e=>errors.push(e.message));try{
   await page.goto('http://127.0.0.1:'+address.port+'/__settings_integration__');await page.waitForFunction(()=>typeof theme!=='undefined');await page.addStyleTag({path:'dist/framework/official-ui/style.css'});
@@ -96,6 +96,10 @@ async function verifySettingsIntegration(browser:playwright.Browser,{baseline=fa
   await color.fill('#ffd979');await page.getByLabel('面板',{exact:true}).fill('#ffffff');
   await font.fill('Georgia; color:red');assert.ok(await save.isDisabled());
   await font.fill('Missing Family Contract');
+  await page.getByRole('button',{name:'阅读',exact:true}).click();
+  assert.match(await page.locator('.dmt-settings-footer').innerText(),/尚未保存/);
+  await page.getByRole('button',{name:'材质',exact:true}).click();
+  assert.equal(await font.inputValue(),'Missing Family Contract','changing category must preserve the unsaved appearance');
   assert.match(await sample.evaluate(n=>getComputedStyle(n).fontFamily),/Missing Family Contract.*system-ui/);
   assert.equal(await root.getAttribute('data-sw-custom-colors'),null);
   assert.equal(await cssColor('#dol-midnight-controls'),defaultColor);

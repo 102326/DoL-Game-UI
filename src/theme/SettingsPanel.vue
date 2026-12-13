@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import {computed,onBeforeUnmount,onMounted,ref,useTemplateRef,watch} from 'vue';
+import {computed,onBeforeUnmount,onMounted,ref,watch} from 'vue';
+import {useAppearanceDraft} from './appearance-draft';
 import type {PanelKind} from '../panels/main';
 import FloatingSettings from '../floating/Settings.vue';
 import GameButton from '../ui/GameButton.vue';
@@ -14,6 +15,7 @@ import AcrylicControls from './AcrylicControls.vue';
 import AppearanceControls from './AppearanceControls.vue';
 import type {Appearance} from './appearance';
 import ReadingControls from './ReadingControls.vue';
+import SizeControls from './SizeControls.vue';
 import ReadingSample from './ReadingSample.vue';
 import {adaptiveViewport} from '../ui/adaptive-viewport';
 import {settingsMaterial} from './settings-material';
@@ -23,7 +25,8 @@ declare const __STONE_FREE_CONSUMER__:boolean;
 const official=(typeof __STONE_FREE_CONSUMER__!=='undefined'&&__STONE_FREE_CONSUMER__)||document.documentElement.hasAttribute('data-stone-free');
 // Approved material controls follow the existing official-consumer boundary.
 const category=ref<'reading'|'material'|'entry'|'pages'|'advanced'>('reading');
-const appearanceEditor=useTemplateRef<InstanceType<typeof AppearanceControls>>('appearanceEditor');
+const editor=useAppearanceDraft(props);
+const {dirty}=editor;
 const categories=[{id:'reading',label:'阅读'},{id:'material',label:'材质'},{id:'entry',label:'入口'},{id:'pages',label:'页面'},{id:'advanced',label:'高级'}] as const;
 // Private display choice: not a public preference/API or a responsive-mode truth.
 const layoutKey='DoLGameUI.settingsLayout.v1',savedLayout=ref<'horizontal'|'vertical'>('horizontal'),layoutMessage=ref('');
@@ -54,7 +57,14 @@ onMounted(()=>{
  if(dialog){const visibility=new MutationObserver(()=>{if(!dialog.open||dialog.hasAttribute('data-sf-leaving'))motion.cancel();else schedule()});scope.own(()=>visibility.disconnect());visibility.observe(dialog,{attributes:true,attributeFilter:['open','data-sf-leaving']})}schedule();
 });
 const motion=sourceMotion(),activeTransitions=new Set<symbol>();scope.own(()=>motion.dispose());
-function selectCategory(id:string){const item=categories.find(item=>item.id===id);if(!item||item.id===category.value)return;motion.cancel();category.value=item.id}
+function selectCategory(id:string){
+ const item=categories.find(item=>item.id===id);
+ if(!item||item.id===category.value)return;
+ motion.cancel();
+ const page=workspace.value?.querySelector<HTMLElement>('.dmt-workspace-page');
+ if(page?.scrollTop)page.scrollTop=0;
+ category.value=item.id;
+}
 function transitionTask(element:Element,frames:Keyframe[],done:()=>void){const token=Symbol();activeTransitions.add(token);const dialog=document.getElementById('dol-midnight-controls');dialog?.setAttribute('data-workspace-transition','');let complete=false;const finish=()=>{if(complete)return;complete=true;activeTransitions.delete(token);if(!activeTransitions.size)dialog?.removeAttribute('data-workspace-transition');done()};const animation=motion.animate(element as HTMLElement,frames,20,'linear');if(animation)void animation.finished.then(finish,finish);else finish()}
 function enterTask(element:Element,done:()=>void){
  element.removeAttribute('inert');element.removeAttribute('aria-hidden');
@@ -82,7 +92,7 @@ function inspectRuntime(){try{(window as Window & {DoLGameUI?:{ui?:Pick<UiApi,'o
     <div class="dmt-setting-card dmt-control-sheet dmt-reading-controls">
      <ReadingControls :preferences="state.preferences" @change="onPreference"/>
      <label class="dgu-setting-row"><span><strong>选项文字对齐</strong><small>调整选项、导航与设置标签，正文保持原样。</small></span><select aria-label="选项文字对齐" :value="state.preferences.centerOptions?'center':'left'" @change="onPreference('centerOptions',($event.target as HTMLSelectElement).value==='center')"><option value="left">原样 / 靠左</option><option value="center">居中</option></select></label>
-     <label v-for="item in ([{key:'fontScale',label:'字体'},{key:'buttonScale',label:'按钮'}] as const)" :key="item.key" class="dgu-setting-row"><span><strong>{{item.label}} {{state.preferences[item.key]}}%</strong><small>{{item.key==='fontScale'?'调整正文与自有界面的字号，图片保持原大小。':'调整按钮文字与留白，保留触控区域。'}}</small></span><input type="range" min="50" max="150" step="5" :aria-label="item.label+'大小'" :value="state.preferences[item.key]" @input="onPreference(item.key,Number(($event.target as HTMLInputElement).value))"/></label>
+     <SizeControls :preferences="state.preferences" @change="onPreference"/>
      <div class="dmt-workspace-actions"><GameButton @click="onPreference('fontScale',100);onPreference('buttonScale',100)">恢复 100%</GameButton><p>字号和按钮范围均为 50%–150%，默认 100%。图片保持原大小。</p></div>
      <SettingsToggle label="手机紧凑按钮间距" description="缩小操作控件的留白，保留至少 44px 点击区域；仅在手机尺寸生效" :checked="state.preferences.mobileCompactControls" @change="onPreference('mobileCompactControls',$event)"/>
     </div>
@@ -101,7 +111,7 @@ function inspectRuntime(){try{(window as Window & {DoLGameUI?:{ui?:Pick<UiApi,'o
      <p>当前主体材质默认使用完整表现。关闭动画或系统减少动态效果时，操作仍会立即完成。</p>
     </div>
     <SettingsPreview :state="state"/>
-    <AppearanceControls v-if="state.appearance" ref="appearanceEditor" :appearance="state.appearance" :presets="state.themePresets" :preview-theme="state.previewTheme" :imported-name="state.importedFontName" :on-save-font="onSaveFont" @apply="onAppearance"/>
+    <AppearanceControls v-if="state.appearance" :editor="editor" :presets="state.themePresets" :preview-theme="state.previewTheme" :imported-name="state.importedFontName" :on-save-font="onSaveFont"/>
    </section>
 
    <section v-else-if="category==='entry'" class="dmt-workspace-section" aria-labelledby="dmt-entry-heading">
@@ -168,7 +178,7 @@ function inspectRuntime(){try{(window as Window & {DoLGameUI?:{ui?:Pick<UiApi,'o
    <p>流畅档不使用模糊。均衡与华丽共享布局，主要区别是材质强度；系统减少动态效果设置优先。</p>
   </section>
   <section class="dmt-setting-card"><h3>字体与按钮大小</h3><p>调整主界面与弹窗；侧边栏与模组管理弹窗保持原有大小。</p>
-   <label v-for="item in ([{key:'fontScale',label:'字体'},{key:'buttonScale',label:'按钮'}] as const)" :key="item.key" class="dgu-setting-row"><span><strong>{{item.label}} {{state.preferences[item.key]}}%</strong><small>{{item.key==='fontScale'?'调整正文与自有界面的字号，图片保持原大小。':'调整按钮文字与留白，保留触控区域。'}}</small></span><input type="range" min="50" max="150" step="5" :aria-label="item.label+'大小'" :value="state.preferences[item.key]" @input="onPreference(item.key,Number(($event.target as HTMLInputElement).value))"/></label>
+   <SizeControls :preferences="state.preferences" @change="onPreference"/>
    <GameButton @click="onPreference('fontScale',100);onPreference('buttonScale',100)">恢复 100%</GameButton><p>字号和按钮范围均为 50%–150%，默认 100%。图片保持原大小。</p>
    <SettingsToggle label="手机紧凑按钮间距" description="缩小操作控件的留白，保留至少 44px 点击区域；仅在手机尺寸生效" :checked="state.preferences.mobileCompactControls" @change="onPreference('mobileCompactControls',$event)"/>
   </section>
@@ -206,7 +216,7 @@ function inspectRuntime(){try{(window as Window & {DoLGameUI?:{ui?:Pick<UiApi,'o
   <section class="dmt-setting-card"><h3>兼容回退</h3><p>关闭 Soft &amp; Wet 后返回原版界面；重新启用会恢复保留的页面与显示选择。游戏进度与模组配置不受影响。</p><div class="dmt-recovery cu:flex cu:flex-wrap cu:gap-2"><GameButton @click="onRecovery(false)">回退原版界面</GameButton><GameButton @click="onRecovery(true)">启用新版界面</GameButton></div></section>
   <details class="dmt-setting-card dmt-debug cu:md:col-span-2"><summary><strong>问题诊断</strong><span>仅排查问题时使用</span></summary><GameButton :disabled="!state.preferences.enabled" @click="inspectRuntime">Runtime Inspector</GameButton><p>只读查看能力、Adapter 和降级原因；可复制诊断。需要启用 Soft &amp; Wet。</p></details>
  </div>
- <footer class="dmt-settings-footer"><p role="status">{{appearanceEditor?.dirty ? '外观预览尚未保存，请点「应用并保存」。' : layoutMessage||state.message}}</p></footer>
+ <footer class="dmt-settings-footer"><p role="status">{{dirty ? (category==='material' ? '外观预览尚未保存，请点「应用并保存」。' : '外观尚未保存，可回到「材质」继续编辑。') : layoutMessage||state.message}}</p></footer>
 </template>
 
 <style src="./settings-workspace.css"></style>
