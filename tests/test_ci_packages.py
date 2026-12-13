@@ -277,6 +277,8 @@ class OptionalContracts(unittest.TestCase):
                 compiler.return_value.returncode = 0  # Controlled compiler exits 0 but writes nothing.
                 with self.assertRaisesRegex(AssertionError, 'CJ3C_MISSING_COMPILED_ADAPTER'):
                     runpy.run_path(str(ROOT / 'scripts/package-adapter.py'), run_name='__main__')
+            compiler.assert_called_once()
+            self.assertEqual(Path(compiler.call_args.args[0][-2]), ROOT / 'scripts/build-adapters.ts')
             self.assertEqual((base / 'dist/preserved.log').read_text(encoding='utf-8'), 'keep unrelated local log')
         mouth = json.loads((ROOT / 'compat/mouth-compat-051213/boot.json').read_text(encoding='utf-8'))
         mouth['dependenceInfo'].append({'modName': 'DoLGameUI', 'version': '>=3.0.0'})

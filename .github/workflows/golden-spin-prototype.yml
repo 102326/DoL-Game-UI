@@ -4,6 +4,25 @@ on:
     branches: ['prototype/golden-spin-b', 'dev/evolution-4.0', 'ci/moody-blues-*']
   pull_request:
     branches: [dev/evolution-4.0, main]
+    # The required product suite in build.yml still covers every PR.
+    # Run the additional prototype comparisons for their inputs and on demand.
+    paths:
+      - 'prototypes/**'
+      - 'framework/motion-hub/**'
+      - 'src/ui/golden-spin/**'
+      - 'src/ui/weather/**'
+      - 'tests/golden-spin*'
+      - 'tests/motion-workspace*'
+      - 'tests/evolution-*'
+      - 'scripts/ci/**'
+      - 'scripts/ci-*'
+      - 'scripts/*golden-spin*'
+      - 'scripts/*settings-refraction*'
+      - 'vite*.ts'
+      - 'tsconfig*.json'
+      - 'package*.json'
+      - '.node-version'
+      - '.github/workflows/**'
   workflow_dispatch:
 permissions:
   contents: read

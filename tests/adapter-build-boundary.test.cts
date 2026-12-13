@@ -6,7 +6,7 @@ import path = require('node:path');
 import child = require('node:child_process');
 import nodeTest = require('node:test');
 const {spawnSync}=child,{test}=nodeTest;
-const root=path.resolve(__dirname,'..'),builder=path.join(root,'scripts/build-adapters.cjs');
+const root=path.resolve(__dirname,'..'),builder=path.join(root,'scripts/build-adapters.ts');
 test('standalone adapter may copy the resource primitive but cannot bundle Runtime or other modules',()=>{
  // macOS /var is a symlink; esbuild reports the canonical /private path.
  const folder=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'sw-adapter-boundary-')));

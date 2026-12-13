@@ -20,6 +20,7 @@
     "skipLibCheck": true
   },
   "include": [
+    "scripts/build-adapters.ts",
     "scripts/*.cts",
     "scripts/*.mts",
     "component-lab/*.cts",
