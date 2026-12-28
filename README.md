@@ -1,8 +1,14 @@
 # Soft & Wet 5.0 — Stone Free
 
+> [!WARNING]
+> **本仓库已停用，后续将归档或删除。**
+>
+> Soft & Wet 第一代已停止维护，本仓库不再提供更新或问题支持。下方内容仅供查阅历史版本。
+> 如需继续使用，请提前从 [Releases](https://github.com/102326/DoL-Game-UI/releases) 备份对应版本的 Host、UI、兼容包和安装说明。
+
 Soft & Wet 为 DoL 的侧栏、设置、商店、衣柜和常用窗口提供可调整的玻璃界面。5.0 默认使用静水暗玻，提供石墨灰、青灰和自定义配色。你可以预览配色与字体、调整玻璃通透度，也可以随时切回原来的界面。
 
-[5.0 更新内容](docs/RELEASE_5.0.0.md) · [5.0 安装与回退](docs/INSTALL_5.0.md) · [下载正式稳定版](https://github.com/102326/DoL-Game-UI/releases/latest)
+[5.0 更新内容](docs/RELEASE_5.0.0.md) · [5.0 安装与回退](docs/INSTALL_5.0.md) · [下载历史版本](https://github.com/102326/DoL-Game-UI/releases/tag/v5.0.0)
 
 ## 5.0 里能看到什么
 
@@ -21,6 +27,6 @@ Soft & Wet 为 DoL 的侧栏、设置、商店、衣柜和常用窗口提供可�
 
 ![4.2 Android 设置界面（历史预览）](assets/releases/4.2/android-settings.png)
 
-[历史动态预览](https://raw.githubusercontent.com/102326/DoL-Game-UI/v4.2.0/assets/releases/4.2/soft-wet-4.2-windows.mp4) · [架构与接入](docs/UI_RUNTIME.md) · [构建与 CI](docs/CI.md) · [开发交接](docs/HANDOFF.md) · [问题反馈](https://github.com/102326/DoL-Game-UI/issues)
+[历史动态预览](https://raw.githubusercontent.com/102326/DoL-Game-UI/v4.2.0/assets/releases/4.2/soft-wet-4.2-windows.mp4) · [架构与接入](docs/UI_RUNTIME.md) · [构建与 CI](docs/CI.md) · [开发交接](docs/HANDOFF.md) · [历史问题](https://github.com/102326/DoL-Game-UI/issues)
 
 原创代码采用 [MIT 许可证](LICENSE)。派生部分的来源与许可见 [UPSTREAM-RENDERER-NOTICE.md](UPSTREAM-RENDERER-NOTICE.md) 和 [ModHub 声明](MODHUB-PERFORMANCE-NOTICE.txt)；发行包内另附第三方依赖声明。
