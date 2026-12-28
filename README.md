@@ -3,6 +3,10 @@
 > [!WARNING]
 > **本仓库已停用，后续将归档或删除。**
 >
+> **[前往第二代 Soft & Wet Next](https://github.com/102326/DoL-UI-Soft-Wet)** · [下载第二代最新版本](https://github.com/102326/DoL-UI-Soft-Wet/releases/latest)
+>
+> 升级前请先核对第二代首页的游戏版本兼容说明。
+>
 > Soft & Wet 第一代已停止维护，本仓库不再提供更新或问题支持。下方内容仅供查阅历史版本。
 > 如需继续使用，请提前从 [Releases](https://github.com/102326/DoL-Game-UI/releases) 备份对应版本的 Host、UI、兼容包和安装说明。
 
